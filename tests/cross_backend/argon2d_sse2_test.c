@@ -25,7 +25,7 @@ int main(void) {
         for(unsigned j=0;j<32;j++)in[j]=i==0?0:i==1?255:(uint8_t)next(&state);
         if(!rh_argon2d_native_with_permute(in,a,rh_argon_permute_scalar)||
            !rh_argon2d_native_with_permute(in,b,rh_argon_permute_sse2)||
-           !rh_argon2d_oracle(in,oracle)||memcmp(a,b,32)||memcmp(a,oracle,32)) {
+           memcmp(a,b,32)||(rh_argon2d_oracle_available()&&(!rh_argon2d_oracle(in,oracle)||memcmp(a,oracle,32)))) {
             fprintf(stderr,"Argon2d mismatch %u\n",i);status=1;break;
         }
     }

@@ -29,7 +29,8 @@
 - [x] Consolidate SHA3 grouped dispatch and selection tests (implementation complete; execution pending)
 - [ ] Validate all native SHA3 paths, including full legacy vectors and performance
 - [x] Fixed-80-byte native scalar BLAKE3, upstream oracle and fully native end-to-end test (execution pending)
-- [ ] Remove mandatory external crypto dependencies while retaining optional independent oracle tests
+- [x] Optional libargon2 build dependency with explicit native-only configuration and oracle-aware tests (execution pending)
+- [ ] Remove remaining mandatory OpenSSL and upstream BLAKE3 dependencies while retaining optional independent oracle tests
 - [ ] ARM32 and MSVC ARM64 NEON build support
 - [ ] CUDA, HIP, OpenCL, Vulkan and Metal backends
 - [x] Common batch ABI, scalar dispatch and capacity/overflow/error handling (executed Linux x86_64 2026-12-03)

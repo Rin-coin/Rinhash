@@ -1,5 +1,7 @@
 #include "internal.h"
+#ifdef RINHASH_HAVE_LIBARGON2
 #include <argon2.h>
+#endif
 #include <openssl/crypto.h>
 #include <stdlib.h>
 #include <string.h>
@@ -44,7 +46,16 @@ void rh_argon_scratch_release(uint8_t *p,size_t bytes) {
     if(active && active->memory==p) release(p,bytes);
     else free(p);
 }
+int rh_argon2d_oracle_available(void) {
+#ifdef RINHASH_HAVE_LIBARGON2
+    return 1;
+#else
+    return 0;
+#endif
+}
 int rh_argon2d_oracle(const uint8_t input[32], uint8_t out[32]) {
+#ifdef RINHASH_HAVE_LIBARGON2
+    if(!input||!out)return 0;
     static const uint8_t salt[]="RinCoinSalt";
     if(!active)
         return argon2_hash(2,64,1,input,32,salt,sizeof salt-1,out,32,NULL,0,Argon2_d,ARGON2_VERSION_13)==ARGON2_OK;
@@ -63,6 +74,10 @@ int rh_argon2d_oracle(const uint8_t input[32], uint8_t out[32]) {
     int result=argon2_ctx(&ctx,Argon2_d);
     if(active->leased) { active->leased=0; return 0; }
     return result==ARGON2_OK;
+#else
+    (void)input;(void)out;
+    return 0; /* No substitute is labeled as an independent oracle. */
+#endif
 }
 
 int rh_argon2d_for_backend(rinhash_backend backend,const uint8_t input[32],uint8_t out[32]) {

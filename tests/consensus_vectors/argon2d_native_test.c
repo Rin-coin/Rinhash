@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 int main(void) {
+    if(!rh_argon2d_oracle_available()){puts("Independent libargon2 oracle disabled");return 77;}
     uint8_t input[32],expected[32],actual[32];
     uint32_t state=UINT32_C(0x72696e31);
     for(unsigned n=0;n<771;n++) {

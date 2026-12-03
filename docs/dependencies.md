@@ -2,3 +2,6 @@
 Initial CPU integration uses upstream BLAKE3 C (CC0-1.0 OR Apache-2.0), libargon2 (CC0-1.0 OR Apache-2.0) and OpenSSL 3 (Apache-2.0). Preserve applicable license notices when distributing. MIT does not replace dependency licenses. No legacy Go or CUDA source is copied into this implementation. Audit actual dependency versions and notices before release.
 
 Native scalar BLAKE3 (fixed 80 bytes), fixed-parameter Argon2d and fixed-32-byte SHA3 now exist. All three are opt-in; external dependencies are still required at build time and remain independent oracles. The fully native scalar end-to-end test exercises all three local implementations directly against the legacy vectors. Dependency-free configuration and validation remain future work.
+
+## Optional libargon2
+Set RINHASH_ENABLE_LIBARGON2=OFF and RINHASH_USE_NATIVE_ARGON2D=ON together to omit libargon2 headers and linkage. Incompatible configurations are rejected during CMake configure. The default remains libargon2 enabled and native Argon2d off. Independent oracle-only tests explicitly skip without libargon2; workspace, permutation, dispatch and legacy consensus tests remain enabled, with native scalar as the comparison baseline where necessary. OpenSSL and upstream BLAKE3 are still required. Build and execution of the new configuration are pending.
