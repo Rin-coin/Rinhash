@@ -9,12 +9,29 @@ extern "C" {
 #define RINHASH_HASH_SIZE 32u
 #define RINHASH_ALGORITHM_VERSION 1u
 typedef enum {
-    RINHASH_OK=0, RINHASH_INVALID_ARGUMENT=1, RINHASH_CRYPTO_ERROR=2
+    RINHASH_OK=0, RINHASH_INVALID_ARGUMENT=1, RINHASH_CRYPTO_ERROR=2,
+    RINHASH_UNSUPPORTED_BACKEND=3, RINHASH_OUT_OF_MEMORY=4
 } rinhash_status;
 /* Exactly 80 input bytes. Output unchanged on error. */
 rinhash_status rinhash_compute(const uint8_t *input, size_t size, uint8_t output[32]);
 /* Compare raw digest bytes, not a numeric PoW target. matched unchanged on error. */
 rinhash_status rinhash_verify(const uint8_t *input, size_t size, const uint8_t expected[32], int *matched);
+typedef enum {
+    RINHASH_BACKEND_AUTO=0, RINHASH_BACKEND_CPU_SCALAR=1,
+    RINHASH_BACKEND_CPU_SSE2=2, RINHASH_BACKEND_CPU_AVX2=3,
+    RINHASH_BACKEND_CPU_AVX512=4, RINHASH_BACKEND_CPU_NEON=5,
+    RINHASH_BACKEND_CUDA=6, RINHASH_BACKEND_HIP=7,
+    RINHASH_BACKEND_OPENCL=8, RINHASH_BACKEND_VULKAN=9,
+    RINHASH_BACKEND_METAL=10
+} rinhash_backend;
+/* Returns 1 only for an implemented, usable backend. AUTO selects scalar today. */
+int rinhash_backend_available(rinhash_backend backend);
+/* Packed 80-byte inputs and 32-byte outputs. Buffers must not overlap.
+ * Capacity arguments are bytes. Count zero accepts NULL buffers.
+ * Output is unchanged on all errors, including unsupported backend. */
+rinhash_status rinhash_compute_batch(rinhash_backend backend,
+    const uint8_t *inputs, size_t input_bytes, size_t count,
+    uint8_t *outputs, size_t output_bytes);
 #ifdef __cplusplus
 }
 #endif

@@ -19,4 +19,4 @@ pinned legacy revision and verifies it):
 
     python3 tests/consensus_vectors/generate.py tests/consensus_vectors/v1-vectors.txt
 
-Use --checkout /path/to/legacy for a local clone with cached Go dependencies. The suite is opt-in; a missing or invalid supplied file fails the test. API smoke tests alone do not establish consensus compatibility.
+Use --checkout /path/to/legacy for a local clone with cached Go dependencies. The committed vectors are enabled by default in new builds; an explicitly empty RINHASH_VECTOR_FILE disables the suite. A missing or invalid supplied file fails the test. API smoke tests alone do not establish consensus compatibility.

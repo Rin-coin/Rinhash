@@ -7,7 +7,8 @@
 - [ ] Audit dependency licenses and pin immutable versions
 - [ ] SSE2, AVX2, AVX-512 and NEON native backends and dispatch
 - [ ] CUDA, HIP, OpenCL, Vulkan and Metal backends
-- [ ] GPU batch API, device selection and error handling
+- [x] Common batch ABI, scalar dispatch and capacity/overflow/error handling (new tests written; execution pending)
+- [ ] GPU batch execution, device selection and parallel CPU dispatch
 - [ ] Cross-backend tests, differential tests, sanitizers and fuzzing
 - [ ] C++, Go, Rust and Python bindings
 - [ ] Throughput, latency, memory and power benchmarks

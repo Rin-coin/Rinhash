@@ -10,7 +10,7 @@ FetchContent_GetProperties(blake3)
 if(NOT blake3_POPULATED)
   FetchContent_Populate(blake3)
 endif()
-add_library(rinhash STATIC src/reference/rinhash.c src/cpu/scalar/scalar.c
+add_library(rinhash STATIC src/reference/rinhash.c src/reference/batch.c src/cpu/scalar/scalar.c
   src/blake3/blake3_stage.c src/argon2d/argon2d_stage.c src/sha3/sha3_stage.c
   ${blake3_SOURCE_DIR}/c/blake3.c ${blake3_SOURCE_DIR}/c/blake3_dispatch.c
   ${blake3_SOURCE_DIR}/c/blake3_portable.c)
@@ -24,7 +24,7 @@ if(BUILD_TESTING)
   add_test(NAME rinhash_api COMMAND rinhash_api_test)
 endif()
 
-set(RINHASH_VECTOR_FILE "" CACHE FILEPATH "Legacy oracle vector file")
+set(RINHASH_VECTOR_FILE "${CMAKE_CURRENT_SOURCE_DIR}/tests/consensus_vectors/v1-vectors.txt" CACHE FILEPATH "Legacy oracle vector file")
 if(BUILD_TESTING)
   add_executable(rinhash_vector_test tests/consensus_vectors/vector_test.c)
   target_link_libraries(rinhash_vector_test PRIVATE rinhash)
@@ -34,4 +34,10 @@ if(BUILD_TESTING)
   else()
     message(STATUS "Legacy compatibility suite disabled: set RINHASH_VECTOR_FILE")
   endif()
+endif()
+
+if(BUILD_TESTING)
+  add_executable(rinhash_batch_test tests/cross_backend/batch_test.c)
+  target_link_libraries(rinhash_batch_test PRIVATE rinhash)
+  add_test(NAME rinhash_batch COMMAND rinhash_batch_test)
 endif()
