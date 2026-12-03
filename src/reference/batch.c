@@ -4,6 +4,10 @@
 #include <string.h>
 
 int rinhash_backend_available(rinhash_backend backend) {
+#ifdef RINHASH_HAVE_AVX2
+    if(backend==RINHASH_BACKEND_CPU_AVX2)
+        return (rinhash_cpu_features() & RINHASH_CPU_FEATURE_AVX2)!=0;
+#endif
 #ifdef RINHASH_HAVE_SSE2
     if (backend == RINHASH_BACKEND_CPU_SSE2)
         return (rinhash_cpu_features() & RINHASH_CPU_FEATURE_SSE2) != 0;
@@ -45,12 +49,25 @@ rinhash_status rinhash_compute_batch_parallel(rinhash_backend backend,
     uint8_t *staged = malloc(out_len);
     if (!staged) return RINHASH_OUT_OF_MEMORY;
     int failure = RINHASH_OK;
-    if (workers > count) workers = (unsigned)count;
+    size_t width=1;
+#ifdef RINHASH_HAVE_AVX2
+    if(backend==RINHASH_BACKEND_CPU_AVX2) width=8;
+#endif
+    size_t groups=count/width+(count%width!=0);
+    if(workers>groups) workers=(unsigned)groups;
 #ifdef RINHASH_HAVE_OPENMP
     #pragma omp parallel for if(workers > 1) num_threads(workers) schedule(static) reduction(max:failure)
 #endif
-    for (size_t i=0; i<count; ++i) {
-        int result = compute(inputs+i*RINHASH_INPUT_SIZE, staged+i*RINHASH_HASH_SIZE);
+    for(size_t g=0;g<groups;g++) {
+        size_t i=g*width;
+        int result;
+#ifdef RINHASH_HAVE_AVX2
+        if(backend==RINHASH_BACKEND_CPU_AVX2) {
+            size_t n=count-i<width?count-i:width;
+            result=rh_avx2_group(inputs+i*RINHASH_INPUT_SIZE,n,staged+i*RINHASH_HASH_SIZE);
+        } else
+#endif
+        result=compute(inputs+i*RINHASH_INPUT_SIZE,staged+i*RINHASH_HASH_SIZE);
         if (result > failure) failure = result;
     }
     rinhash_status status = (rinhash_status)failure;

@@ -10,9 +10,9 @@ int main(void) {
 #elif defined(__aarch64__) || defined(_M_ARM64)
     CHECK(a & RINHASH_CPU_FEATURE_NEON);
 #endif
-    CHECK(rinhash_cpu_preferred_backend()==(rinhash_backend_available(RINHASH_BACKEND_CPU_SSE2)?RINHASH_BACKEND_CPU_SSE2:RINHASH_BACKEND_CPU_SCALAR));
+    CHECK(rinhash_cpu_preferred_backend()==(rinhash_backend_available(RINHASH_BACKEND_CPU_AVX2)?RINHASH_BACKEND_CPU_AVX2:(rinhash_backend_available(RINHASH_BACKEND_CPU_SSE2)?RINHASH_BACKEND_CPU_SSE2:RINHASH_BACKEND_CPU_SCALAR)));
     CHECK(rinhash_backend_available(rinhash_cpu_preferred_backend()));
-    CHECK(!rinhash_backend_available(RINHASH_BACKEND_CPU_AVX2));
+    if(rinhash_backend_available(RINHASH_BACKEND_CPU_AVX2)) CHECK(a & RINHASH_CPU_FEATURE_AVX2);
     CHECK(!rinhash_backend_available(RINHASH_BACKEND_CPU_AVX512));
     printf("CPU capability mask: 0x%lx\n",(unsigned long)a);
     return 0;

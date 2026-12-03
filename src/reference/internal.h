@@ -8,4 +8,7 @@ rinhash_status rh_scalar(const uint8_t input[80], uint8_t out[32]);
 #ifdef RINHASH_HAVE_SSE2
 rinhash_status rh_sse2(const uint8_t input[80], uint8_t out[32]);
 #endif
+#ifdef RINHASH_HAVE_AVX2
+rinhash_status rh_avx2_group(const uint8_t *input,size_t count,uint8_t *out);
+#endif
 #endif
