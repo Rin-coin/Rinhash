@@ -7,10 +7,16 @@ namespace rh_cuda { namespace a2 {
  * Full group participates in each barrier, including partial batch tails
  * (entire groups outside count return before entering this function).
  * The logical Argon2 lane count remains one. */
-template<unsigned W> static __device__ __forceinline__ void coop_fill(
+/* Experimental bijective row-dependent XOR swizzle. Keep logical
+ * scratch layout unchanged; only the temporary permutation block changes.
+ * Not claimed bank-conflict-free: 64-bit words span two 32-bit banks. */
+template<bool Swizzle> static __device__ __forceinline__ unsigned perm_slot(unsigned i){
+    return Swizzle ? (i ^ ((i>>4)&7u)) : i;
+}
+template<unsigned W,bool Swizzle=false> static __device__ __forceinline__ void coop_fill(
     const block *prev,const block *ref,block *dst,bool xor_old,block *z,
     unsigned lane,unsigned mask){
-    for(unsigned i=lane;i<128;i+=W)z->w[i]=prev->w[i]^ref->w[i];
+    for(unsigned i=lane;i<128;i+=W)z->w[perm_slot<Swizzle>(i)]=prev->w[i]^ref->w[i];
     __syncwarp(mask);
     for(unsigned phase=0;phase<4;phase++){
         for(unsigned task=lane;task<32;task+=W){
@@ -25,14 +31,14 @@ template<unsigned W> static __device__ __forceinline__ void coop_fill(
                 c=16*(c/2)+2*group+c%2;
                 d=16*(d/2)+2*group+d%2;
             }
-            uint64_t va=z->w[a],vb=z->w[b],vc=z->w[c],vd=z->w[d];
+            uint64_t va=z->w[perm_slot<Swizzle>(a)],vb=z->w[perm_slot<Swizzle>(b)],vc=z->w[perm_slot<Swizzle>(c)],vd=z->w[perm_slot<Swizzle>(d)];
             g(&va,&vb,&vc,&vd);
-            z->w[a]=va;z->w[b]=vb;z->w[c]=vc;z->w[d]=vd;
+            z->w[perm_slot<Swizzle>(a)]=va;z->w[perm_slot<Swizzle>(b)]=vb;z->w[perm_slot<Swizzle>(c)]=vc;z->w[perm_slot<Swizzle>(d)]=vd;
         }
         __syncwarp(mask);
     }
     for(unsigned i=lane;i<128;i+=W){
-        uint64_t v=z->w[i]^prev->w[i]^ref->w[i];
+        uint64_t v=z->w[perm_slot<Swizzle>(i)]^prev->w[i]^ref->w[i];
         if(xor_old)v^=dst->w[i];
         dst->w[i]=v;
     }
@@ -61,7 +67,7 @@ static __device__ __noinline__ void coop_final(const block *memory,uint8_t *out)
     for(unsigned j=0;j<128;j++)store64(bytes+8*j,memory[63].w[j]);
     b2::hprime(bytes,sizeof bytes,out,32);
 }
-template<unsigned W> static __device__ __forceinline__ void coop_hash32(
+template<unsigned W,bool Swizzle=false> static __device__ __forceinline__ void coop_hash32(
     const uint8_t *input,uint8_t *out,block *memory,block *z){
     static_assert(W==4||W==8||W==16||W==32,"invalid cooperative width");
     const unsigned lane=threadIdx.x%W;
@@ -76,7 +82,7 @@ template<unsigned W> static __device__ __forceinline__ void coop_hash32(
             uint32_t j1=lane==0?(uint32_t)memory[prev].w[0]:0;
             j1=__shfl_sync(mask,j1,0,W);
             unsigned ref=reference_index(pass,slice,i,j1);
-            coop_fill<W>(memory+prev,memory+ref,memory+current,pass!=0,z,lane,mask);
+            coop_fill<W,Swizzle>(memory+prev,memory+ref,memory+current,pass!=0,z,lane,mask);
         }
     }
     if(lane==0)coop_final(memory,out);

@@ -362,3 +362,9 @@ CUDA-only CTest total 1.64 s. These are user-supplied execution results, not ind
 - [x] CLI comparison and expanded search for shared16/shared32/shuffle16, up to 204 candidates, tile caps through 65536.
 - [ ] Validate integrated shuffle16, measure full pipeline, run sanitizer, confirm best candidates in fresh processes.
 - [ ] Reduce duplicate G arithmetic and leader-only H-prime costs; use measured results to guide adoption.
+
+### Second-generation permutation experiments
+- [x] Record user-reported integrated shuffle16 correctness (all four block sizes) and comparative throughput; shared16 best standalone observation 597.218 kH/s (tile32768/block128); shuffle16 best standalone 501.351 kH/s.
+- [x] Add shuffle16_v2 role-owned G updates (one lane performs each logical update, all lanes shuffle), and shared16 XOR-swizzled temporary permutation layout. Preserve original variants; stage-only CPU differential/tail tests added. Build/device validation pending.
+- [ ] Verify both variants, integrate opt-in provider selection and measure; profile shared-bank conflicts before claiming improvement. Shuffle V2 exchanges more values and may be slower despite reduced logical arithmetic.
+- [ ] Optimize leader-only BLAKE2b/H-prime and global-memory traffic; maintain consensus vectors.

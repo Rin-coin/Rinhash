@@ -237,3 +237,27 @@ memory and geometry constraints. Results include recommended_permutation.
 Explicit tile allocation remains bounded by half reported free VRAM and
 max_batch. Tile 65536 requests about 4.01 GiB of explicit device buffers,
 not total peak VRAM. No automatic default change or persistent cache.
+
+## User-reported shuffle16 integration results (2026-12-03)
+RTX 5060 Ti, batch 65536, width16/block128, session median H/s:
+
+| Tile | Shared16 | Shuffle16 |
+|---:|---:|---:|
+|12288|570158.928|492695.490|
+|16384|558113.053|488563.254|
+|24576|553206.750|486726.903|
+|32768|597218.171|501350.742|
+|49152|542263.335|482451.060|
+|65536|565871.819|463028.932|
+
+Five timed rounds each. Separate ten-round tile12288 runs: 546597.976
+(shared), 490924.947 (shuffle). Profile mean kernel times 115.002 and
+133.218 ms respectively; registers/thread 100 and 118, local bytes/thread
+2464 both, predicted active blocks/SM 4 both. Shared dynamic bytes 8192
+versus zero. The single best observation 597218.171 H/s is not sustained
+throughput. The existing shuffle implementation duplicates G arithmetic
+across four lanes; this is a plausible optimization opportunity, not a
+measured attribution. CTest 29 passed, 9 skipped, zero failures (4.29 s),
+23 eligible provider geometries matched 771 legacy vectors both ways.
+New shuffle16_v2 and swizzle16 experiments are stage-only; no speed
+claims until integrated and measured. Clock skew warnings persist.

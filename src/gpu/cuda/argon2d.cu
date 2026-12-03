@@ -8,21 +8,21 @@ static __global__ void argon_kernel(const uint8_t *in,size_t count,uint8_t *out,
     size_t i=(size_t)blockIdx.x*blockDim.x+threadIdx.x;
     if(i<count)rh_cuda::a2::hash32(in+i*32,out+i*32,scratch+i*64);
 }
-template<unsigned W> static __global__ void argon_coop_kernel(const uint8_t *in,size_t count,uint8_t *out,rh_cuda::a2::block *scratch){
+template<unsigned W,bool Swizzle=false> static __global__ void argon_coop_kernel(const uint8_t *in,size_t count,uint8_t *out,rh_cuda::a2::block *scratch){
     __shared__ rh_cuda::a2::block z[32/W];
     size_t i=((size_t)blockIdx.x*blockDim.x+threadIdx.x)/W;
     if(i>=count)return;
-    rh_cuda::a2::coop_hash32<W>(in+i*32,out+i*32,scratch+i*64,z+threadIdx.x/W);
+    rh_cuda::a2::coop_hash32<W,Swizzle>(in+i*32,out+i*32,scratch+i*64,z+threadIdx.x/W);
 }
-static __global__ void argon_shuffle_kernel(const uint8_t *in,size_t count,uint8_t *out,rh_cuda::a2::block *scratch){
+template<bool V2=false> static __global__ void argon_shuffle_kernel(const uint8_t *in,size_t count,uint8_t *out,rh_cuda::a2::block *scratch){
     size_t i=((size_t)blockIdx.x*blockDim.x+threadIdx.x)/16;
-    if(i<count)rh_cuda::a2::shuffle_hash32_16(in+i*32,out+i*32,scratch+i*64);
+    if(i<count)rh_cuda::a2::shuffle_hash32_16<V2>(in+i*32,out+i*32,scratch+i*64);
 }
 static rinhash_status translate(cudaError_t e){
     return e==cudaSuccess?RINHASH_OK:e==cudaErrorMemoryAllocation?RINHASH_OUT_OF_MEMORY:RINHASH_DEVICE_ERROR;
 }
-static rinhash_status argon_test_batch(const uint8_t *input,size_t count,uint8_t *out,unsigned width,bool shuffle){
-    if(shuffle&&width!=16)return RINHASH_INVALID_ARGUMENT;
+static rinhash_status argon_test_batch(const uint8_t *input,size_t count,uint8_t *out,unsigned width,unsigned variant){
+    if(variant>3||(variant&&width!=16))return RINHASH_INVALID_ARGUMENT;
     if(width!=1&&width!=4&&width!=8&&width!=16&&width!=32)return RINHASH_INVALID_ARGUMENT;
     if(count>4096||(!input&&count)||(!out&&count))return RINHASH_INVALID_ARGUMENT;
     if(!rh_cuda_stage_test_available())return RINHASH_UNSUPPORTED_BACKEND;
@@ -45,7 +45,9 @@ static rinhash_status argon_test_batch(const uint8_t *input,size_t count,uint8_t
         status=translate(cudaMemcpy(di,input+offset*32,n*32,cudaMemcpyHostToDevice));
         if(status==RINHASH_OK){
             unsigned grid=(unsigned)((n*width+31)/32);
-            if(shuffle)argon_shuffle_kernel<<<grid,32>>>(di,n,dout,scratch);
+            if(variant==1)argon_shuffle_kernel<false><<<grid,32>>>(di,n,dout,scratch);
+            else if(variant==2)argon_shuffle_kernel<true><<<grid,32>>>(di,n,dout,scratch);
+            else if(variant==3)argon_coop_kernel<16,true><<<grid,32>>>(di,n,dout,scratch);
             else switch(width){
             case 1:argon_kernel<<<grid,32>>>(di,n,dout,scratch);break;
             case 4:argon_coop_kernel<4><<<grid,32>>>(di,n,dout,scratch);break;
@@ -81,4 +83,11 @@ extern "C" rinhash_status rh_cuda_argon2d_test_batch_width(const uint8_t *input,
 }
 extern "C" rinhash_status rh_cuda_argon2d_test_batch_shuffle16(const uint8_t *input,size_t count,uint8_t *out){
     return argon_test_batch(input,count,out,16,true);
+}
+
+extern "C" rinhash_status rh_cuda_argon2d_test_batch_shuffle16_v2(const uint8_t *input,size_t count,uint8_t *out){
+    return argon_test_batch(input,count,out,16,2);
+}
+extern "C" rinhash_status rh_cuda_argon2d_test_batch_swizzle16(const uint8_t *input,size_t count,uint8_t *out){
+    return argon_test_batch(input,count,out,16,3);
 }

@@ -39,6 +39,22 @@ int main(void){
     CHECK(rh_cuda_argon2d_test_batch_shuffle16(NULL,0,NULL)==RINHASH_OK);
     CHECK(rh_cuda_argon2d_test_batch_shuffle16(NULL,1,actual)==RINHASH_INVALID_ARGUMENT);
     puts("Argon2d shuffle16: 771 inputs and tails matched CPU");
+    rinhash_status (*variants[])(const uint8_t*,size_t,uint8_t*)={
+        rh_cuda_argon2d_test_batch_shuffle16_v2,rh_cuda_argon2d_test_batch_swizzle16
+    };
+    const char *labels[]={"shuffle16_v2","swizzle16"};
+    for(size_t v=0;v<2;v++){
+        for(size_t j=0;j<sizeof sizes/sizeof sizes[0];j++){
+            size_t n=sizes[j];memset(actual,0xa5,sizeof actual);
+            CHECK(variants[v](input,n,actual)==RINHASH_OK);
+            CHECK(memcmp(actual,expected,n*32)==0);
+            for(size_t i=n*32;i<sizeof actual;i++)CHECK(actual[i]==0xa5);
+        }
+        CHECK(variants[v](NULL,0,NULL)==RINHASH_OK);
+        CHECK(variants[v](NULL,1,actual)==RINHASH_INVALID_ARGUMENT);
+        CHECK(variants[v](input,4097,actual)==RINHASH_INVALID_ARGUMENT);
+        printf("Argon2d %s: 771 inputs and tails matched CPU\n",labels[v]);
+    }
     CHECK(rh_cuda_argon2d_test_batch_width(input,1,actual,3)==RINHASH_INVALID_ARGUMENT);
     CHECK(rh_cuda_argon2d_test_batch(NULL,0,NULL)==RINHASH_OK);
     CHECK(rh_cuda_argon2d_test_batch(NULL,1,actual)==RINHASH_INVALID_ARGUMENT);

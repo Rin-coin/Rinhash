@@ -24,6 +24,31 @@ static __device__ __forceinline__ void row_half(uint64_t &x,unsigned lane,unsign
     g(&va,&vb,&vc,&vd);
     x=row==0?va:row==1?vb:row==2?vc:vd;
 }
+/* One arithmetic owner per G update. All lanes execute each shuffle
+ * with the same mask; role predicates guard only arithmetic.
+ * Diagonal mode maps G identity through the row offset. */
+static __device__ __forceinline__ void row_half_v2(uint64_t &x,unsigned lane,unsigned mask,bool diagonal){
+    const unsigned role=lane/4,k=lane%4;
+    const unsigned a=(k+4-(diagonal?role:0))%4;
+    const unsigned sa=a,sb=4+(a+(diagonal?1:0))%4;
+    const unsigned sc=8+(a+(diagonal?2:0))%4,sd=12+(a+(diagonal?3:0))%4;
+    uint64_t p=shuffle16(mask,x,sb);
+    if(role==0)x=blamka(x,p);
+    p=shuffle16(mask,x,sa);
+    if(role==3)x=rotr(x^p,32);
+    p=shuffle16(mask,x,sd);
+    if(role==2)x=blamka(x,p);
+    p=shuffle16(mask,x,sc);
+    if(role==1)x=rotr(x^p,24);
+    p=shuffle16(mask,x,sb);
+    if(role==0)x=blamka(x,p);
+    p=shuffle16(mask,x,sa);
+    if(role==3)x=rotr(x^p,16);
+    p=shuffle16(mask,x,sd);
+    if(role==2)x=blamka(x,p);
+    p=shuffle16(mask,x,sc);
+    if(role==1)x=rotr(x^p,63);
+}
 template<unsigned B> static __device__ __forceinline__ void transpose_bit(uint64_t (&v)[8],unsigned lane,unsigned mask){
     /* Exchange matrix coordinates whose row/lane bit differ.
      * Each pair of registers is addressed at compile time after unroll.
@@ -45,20 +70,20 @@ static __device__ __forceinline__ void transpose16(uint64_t (&v)[8],unsigned lan
     transpose_bit<1>(v,lane,mask);
     transpose_bit<2>(v,lane,mask);
 }
-static __device__ __forceinline__ void permute_rows16(uint64_t (&v)[8],unsigned lane,unsigned mask){
+template<bool V2=false> static __device__ __forceinline__ void permute_rows16(uint64_t (&v)[8],unsigned lane,unsigned mask){
     #pragma unroll
     for(unsigned r=0;r<8;r++){
-        row_half(v[r],lane,mask,false);
-        row_half(v[r],lane,mask,true);
+        if(V2){row_half_v2(v[r],lane,mask,false);row_half_v2(v[r],lane,mask,true);}
+        else {row_half(v[r],lane,mask,false);row_half(v[r],lane,mask,true);}
     }
 }
-static __device__ __forceinline__ void shuffle_fill16(const block *prev,const block *ref,block *dst,bool xor_old,unsigned lane,unsigned mask){
+template<bool V2=false> static __device__ __forceinline__ void shuffle_fill16(const block *prev,const block *ref,block *dst,bool xor_old,unsigned lane,unsigned mask){
     uint64_t v[8];
     #pragma unroll
     for(unsigned r=0;r<8;r++)v[r]=prev->w[16*r+lane]^ref->w[16*r+lane];
-    permute_rows16(v,lane,mask);
+    permute_rows16<V2>(v,lane,mask);
     transpose16(v,lane,mask);
-    permute_rows16(v,lane,mask);
+    permute_rows16<V2>(v,lane,mask);
     transpose16(v,lane,mask);
     #pragma unroll
     for(unsigned r=0;r<8;r++){
@@ -69,7 +94,7 @@ static __device__ __forceinline__ void shuffle_fill16(const block *prev,const bl
     }
     __syncwarp(mask);
 }
-static __device__ __forceinline__ void shuffle_hash32_16(const uint8_t *input,uint8_t *out,block *memory){
+template<bool V2=false> static __device__ __forceinline__ void shuffle_hash32_16(const uint8_t *input,uint8_t *out,block *memory){
     unsigned lane=threadIdx.x%16;
     unsigned mask=0xffffu<<((threadIdx.x%32)/16*16);
     if(lane==0)coop_init(input,memory);
@@ -81,7 +106,7 @@ static __device__ __forceinline__ void shuffle_hash32_16(const uint8_t *input,ui
             uint32_t j1=lane==0?(uint32_t)memory[prev].w[0]:0;
             j1=__shfl_sync(mask,j1,0,16);
             unsigned ref=reference_index(pass,slice,i,j1);
-            shuffle_fill16(memory+prev,memory+ref,memory+current,pass!=0,lane,mask);
+            shuffle_fill16<V2>(memory+prev,memory+ref,memory+current,pass!=0,lane,mask);
         }
     }
     if(lane==0)coop_final(memory,out);

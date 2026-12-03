@@ -17,6 +17,8 @@ rinhash_status rh_cuda_argon2d_test_batch(const uint8_t *input,size_t count,uint
 rinhash_status rh_cuda_argon2d_test_batch_width(const uint8_t *input,size_t count,uint8_t *out,unsigned width);
 /* Experimental register/shuffle permutation, 16 CUDA threads per hash. */
 rinhash_status rh_cuda_argon2d_test_batch_shuffle16(const uint8_t *input,size_t count,uint8_t *out);
+rinhash_status rh_cuda_argon2d_test_batch_shuffle16_v2(const uint8_t *input,size_t count,uint8_t *out);
+rinhash_status rh_cuda_argon2d_test_batch_swizzle16(const uint8_t *input,size_t count,uint8_t *out);
 /* Fixed 32-byte SHA3 input/output, up to 65536 records. */
 rinhash_status rh_cuda_sha3_test_batch(const uint8_t *input,size_t count,uint8_t *out);
 int rh_cuda_stage_test_available(void);
