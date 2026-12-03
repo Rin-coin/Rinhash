@@ -10,7 +10,8 @@ extern "C" {
 #define RINHASH_ALGORITHM_VERSION 1u
 typedef enum {
     RINHASH_OK=0, RINHASH_INVALID_ARGUMENT=1, RINHASH_CRYPTO_ERROR=2,
-    RINHASH_UNSUPPORTED_BACKEND=3, RINHASH_OUT_OF_MEMORY=4, RINHASH_THREAD_ERROR=5
+    RINHASH_UNSUPPORTED_BACKEND=3, RINHASH_OUT_OF_MEMORY=4, RINHASH_THREAD_ERROR=5,
+    RINHASH_DEVICE_ERROR=6
 } rinhash_status;
 /* Exactly 80 input bytes. Output unchanged on error. */
 rinhash_status rinhash_compute(const uint8_t *input, size_t size, uint8_t output[32]);
@@ -26,6 +27,23 @@ typedef enum {
 } rinhash_backend;
 /* Returns 1 only for an implemented, usable backend. AUTO selects the preferred available CPU backend. */
 int rinhash_backend_available(rinhash_backend backend);
+/* GPU devices are indexed per backend; indices are runtime-local, not persistent IDs.
+ * On success count may be zero. Outputs are unchanged on error. */
+rinhash_status rinhash_gpu_device_count(rinhash_backend backend,uint32_t *count);
+#define RINHASH_GPU_DEVICE_NAME_SIZE 128u
+typedef struct {
+    uint32_t index;
+    uint32_t reserved;
+    uint64_t total_memory_bytes; /* zero when unknown */
+    char name[RINHASH_GPU_DEVICE_NAME_SIZE]; /* NUL-terminated UTF-8 */
+} rinhash_gpu_device_info;
+rinhash_status rinhash_gpu_get_device_info(rinhash_backend backend,uint32_t index,
+    rinhash_gpu_device_info *info);
+/* Explicit device; synchronous packed batch, no CPU fallback.
+ * Same capacity, non-overlap, and atomic output contract as compute_batch. */
+rinhash_status rinhash_compute_batch_gpu(rinhash_backend backend,uint32_t device_index,
+    const uint8_t *inputs,size_t input_bytes,size_t count,
+    uint8_t *outputs,size_t output_bytes);
 /* CPU/OS capability flags, independent of compiled backend availability. */
 #define RINHASH_CPU_FEATURE_SSE2 UINT32_C(1)
 #define RINHASH_CPU_FEATURE_AVX2 UINT32_C(2)

@@ -1,9 +1,11 @@
 #include "internal.h"
+#include "../gpu/backend.h"
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
 int rinhash_backend_available(rinhash_backend backend) {
+    if(rh_gpu_backend_id(backend))return rh_gpu_backend_available(backend);
 #ifdef RINHASH_HAVE_NEON
     if(backend==RINHASH_BACKEND_CPU_NEON)
         return (rinhash_cpu_features() & RINHASH_CPU_FEATURE_NEON)!=0;
@@ -36,6 +38,10 @@ rinhash_status rinhash_compute_batch_parallel(rinhash_backend backend,
     if (workers == 0 || workers > 256) return RINHASH_INVALID_ARGUMENT;
     if ((int)backend < 0 || backend > RINHASH_BACKEND_METAL)
         return RINHASH_INVALID_ARGUMENT;
+    if(rh_gpu_backend_id(backend)) {
+        if(workers!=1)return RINHASH_UNSUPPORTED_BACKEND;
+        return rinhash_compute_batch_gpu(backend,0,inputs,input_bytes,count,outputs,output_bytes);
+    }
     if (!rinhash_backend_available(backend)) return RINHASH_UNSUPPORTED_BACKEND;
     if (count > SIZE_MAX / RINHASH_INPUT_SIZE || count > SIZE_MAX / RINHASH_HASH_SIZE)
         return RINHASH_INVALID_ARGUMENT;

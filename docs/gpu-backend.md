@@ -1,0 +1,9 @@
+# GPU provider contract
+
+Public device enumeration and explicit-device synchronous batch APIs use backend-local device indices. Indices are not stable identifiers across driver or hardware changes. Uncompiled providers return unsupported; a compiled provider may report zero usable devices. Query failures leave caller output unchanged. The existing batch API selects GPU device 0 only for explicit GPU requests; AUTO remains CPU-only. GPU requests with CPU worker counts other than one return unsupported.
+
+Providers register at compile time through the internal C ABI in src/gpu/backend.h. No global mutable registry or CPU fallback exists. Providers must implement all three cryptographic stages on-device, check runtime errors including synchronization, handle bounded device allocations and release resources before returning. Output is staged on the host and published only on complete success. Runtime errors use RINHASH_DEVICE_ERROR (appended status value 6), allocation failures use RINHASH_OUT_OF_MEMORY. Providers must preserve the calling thread's current device where applicable. All existing enum values and public signatures remain unchanged.
+
+Initial CUDA design: device kernels for fixed BLAKE3, fixed Argon2d (64 KiB per independent input, two passes, one lane), and fixed SHA3-256. Tile batches to available memory; preserve input order. Start with correctness-first kernels and compare all 771 legacy vectors on real devices before optimizing memory layout, warp cooperation or asynchronous transfers. Do not advertise availability until an actual implementation is compiled and usable.
+
+No GPU provider is registered by this commit. The synthetic test provider exercises common validation, staging and partial failure handling only; it cannot be selected through the public API. Test execution pending.

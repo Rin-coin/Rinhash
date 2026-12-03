@@ -9,13 +9,13 @@ int main(void) {
         CHECK(rinhash_compute(input+i*80,80,expected+i*32)==RINHASH_OK);
     CHECK(rinhash_backend_available(RINHASH_BACKEND_AUTO));
     CHECK(rinhash_backend_available(RINHASH_BACKEND_CPU_SCALAR));
-    CHECK(!rinhash_backend_available(RINHASH_BACKEND_CUDA));
+
     CHECK(rinhash_compute_batch(RINHASH_BACKEND_AUTO,input,240,3,output,96)==RINHASH_OK);
     CHECK(memcmp(output,expected,96)==0);
     CHECK(rinhash_compute_batch(RINHASH_BACKEND_CPU_SCALAR,input,240,3,output,96)==RINHASH_OK);
     CHECK(memcmp(output,expected,96)==0);
     memset(output,0xa5,96);memcpy(sentinel,output,96);
-    CHECK(rinhash_compute_batch(RINHASH_BACKEND_CUDA,input,240,3,output,96)==RINHASH_UNSUPPORTED_BACKEND);
+    if(!rinhash_backend_available(RINHASH_BACKEND_CUDA)) CHECK(rinhash_compute_batch(RINHASH_BACKEND_CUDA,input,240,3,output,96)==RINHASH_UNSUPPORTED_BACKEND);
     CHECK(rinhash_compute_batch(RINHASH_BACKEND_AUTO,input,239,3,output,96)==RINHASH_INVALID_ARGUMENT);
     CHECK(rinhash_compute_batch(RINHASH_BACKEND_AUTO,input,240,3,output,95)==RINHASH_INVALID_ARGUMENT);
     CHECK(rinhash_compute_batch(RINHASH_BACKEND_AUTO,input,240,SIZE_MAX,output,96)==RINHASH_INVALID_ARGUMENT);

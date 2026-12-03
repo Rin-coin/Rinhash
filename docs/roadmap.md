@@ -38,7 +38,9 @@
 - [ ] CUDA, HIP, OpenCL, Vulkan and Metal backends
 - [x] Common batch ABI, scalar dispatch and capacity/overflow/error handling (executed Linux x86_64 2026-12-03)
 - [x] Optional OpenMP CPU batch dispatch and explicit worker limit (executed Linux x86_64 2026-12-03, both OpenMP-on and OpenMP-off builds)
-- [ ] GPU batch execution and device selection
+- [x] GPU common provider dispatch, device enumeration and atomic staging API (implementation and synthetic tests added; execution pending)
+- [ ] CUDA provider, real device execution and cross-backend consensus verification
+- [ ] GPU memory tiling, multi-device scheduling and asynchronous execution
 - [ ] CPU parallel performance and cross-platform runtime validation
 - [ ] Cross-backend tests, differential tests, sanitizers and fuzzing (x86 cross-backend vector runs, the Argon2d differential test and an ASan/UBSan run executed clean on Linux x86_64 2026-12-03; fuzzing not done, NEON backend not executed — see Progress log)
 - [ ] C++, Go, Rust and Python bindings
