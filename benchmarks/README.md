@@ -179,3 +179,16 @@ Median H/s by actual tile and block:
 
 Best observed 372084.787 H/s, tile 6144/block 256. Fresh process
 confirmation pending. No default change.
+
+## Cooperative pipeline variants
+Session/profile accept an optional WIDTH after BLOCK (1/4/8/16/32).
+    ./build-cuda/rinhash_bench cuda 65536 10 1 0 session 6144 256 1
+    ./build-cuda/rinhash_bench cuda 65536 10 1 0 session 6144 128 4
+    ./build-cuda/rinhash_bench cuda 65536 5 1 0 profile 6144 128 8
+Tune now explores up to 120 combinations (six tile caps, four block sizes,
+five widths) and reports recommended_width as well as tile/block. It
+rejects unsupported resource geometries, verifies all outputs and keeps
+the existing default unchanged. Run with three rounds for an initial
+sweep, then repeat winners with ten rounds in fresh processes.
+Dynamic shared bytes are printed separately from static shared bytes.
+No cooperative throughput measurements yet.

@@ -60,6 +60,11 @@ rinhash_status rinhash_gpu_session_create(rinhash_backend backend,uint32_t devic
  * Unsupported geometry is rejected before allocation. */
 rinhash_status rinhash_gpu_session_create_ex(rinhash_backend backend,uint32_t device_index,
     size_t max_batch,size_t tile_limit,uint32_t threads_per_block,rinhash_gpu_session **out);
+/* Explicit experimental execution width: 1, 4, 8, 16, 32.
+ * Width is CUDA threads per independent hash, not Argon2 logical lanes.
+ * Legacy constructors retain width 1. */
+rinhash_status rinhash_gpu_session_create_variant(rinhash_backend backend,uint32_t device_index,
+    size_t max_batch,size_t tile_limit,uint32_t threads_per_block,uint32_t width,rinhash_gpu_session **out);
 rinhash_status rinhash_gpu_session_compute(rinhash_gpu_session *session,
     const uint8_t *inputs,size_t input_bytes,size_t count,uint8_t *outputs,size_t output_bytes);
 rinhash_status rinhash_gpu_session_destroy(rinhash_gpu_session *session);

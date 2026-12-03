@@ -343,3 +343,9 @@ CUDA-only CTest total 1.64 s. These are user-supplied execution results, not ind
 - [ ] Validate all cooperative widths on real hardware, including sanitizer/race checks and tail groups.
 - [ ] Integrate verified cooperative variants into session provider, report resources and benchmark/tune across kernel variants.
 - [ ] Optimize shared bank conflicts, shuffle/register permutation and cooperative H-prime; compare throughput before default changes.
+
+### Cooperative provider integration
+- [x] User-reported RTX 5060 Ti stage tests: widths 1/4/8/16/32 each matched 771 CPU inputs and launch/tile tails; CTest 29 passed, 9 skipped, zero failures (6.44 s), standalone Argon2d 0.53 s. Clock skew warnings persisted. No sanitizer evidence.
+- [x] Opt-in cooperative fused pipeline through variant session constructor, geometry-aware dynamic shared allocation and occupancy queries, normal/profile launch, verified CLI sweep and full legacy vector test extension (source only; compilation and execution pending).
+- [ ] Verify integrated variants, collect resource and throughput data, run Compute Sanitizer.
+- [ ] Optimize bank conflicts, register/shuffle permutation and leader-only H-prime bottleneck.

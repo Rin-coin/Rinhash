@@ -52,3 +52,14 @@ resident block count must be nonzero. Both normal and profiled launches
 use the selected geometry. Existing create and one-shot defaults remain
 unchanged. The optional benchmark tuner recommends a measured configuration
 without automatically changing library defaults or persisting a cache.
+
+Experimental create_variant adds width 1/4/8/16/32 (CUDA threads per
+hash). Width 1 is the existing kernel; cooperative widths use a
+private 1024-byte dynamic shared block per group. BLAKE3, initialization,
+final H-prime and SHA3 run on the group leader. The logical Argon2
+parameters and global scratch size per hash are unchanged. Unsupported
+dynamic shared-memory/occupancy geometry is rejected. No opt-in shared
+memory carveout is requested. Existing constructors and one-shot defaults
+remain width 1. The existing resource struct is ABI-unchanged; static
+shared bytes exclude dynamic shared bytes, which can be derived from
+block size and width. Provider integration is not yet device-validated.

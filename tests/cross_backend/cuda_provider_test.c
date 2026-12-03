@@ -37,6 +37,27 @@ int main(int argc,char **argv){
         for(size_t i=sizeof expected;i<sizeof actual;i++)CHECK(actual[i]==0xa5);
         CHECK(rinhash_compute_batch_gpu(RINHASH_BACKEND_CUDA,d,NULL,0,0,NULL,0)==RINHASH_OK);
         printf("CUDA device %u (%s): 771 legacy vectors matched\n",d,info.name);
+        const uint32_t widths[]={1,4,8,16,32},blocks[]={32,64,128,256};
+        for(size_t w=0;w<5;w++){
+            unsigned tested=0;
+            for(size_t j=0;j<4;j++){
+                rinhash_gpu_session *session=NULL;
+                s=rinhash_gpu_session_create_variant(RINHASH_BACKEND_CUDA,d,N,257,blocks[j],widths[w],&session);
+                if(s==RINHASH_UNSUPPORTED_BACKEND){CHECK(session==NULL);continue;}
+                CHECK(s==RINHASH_OK);
+                memset(actual,0xa5,sizeof actual);
+                CHECK(rinhash_gpu_session_compute(session,input,sizeof input,N,actual,sizeof actual)==RINHASH_OK);
+                CHECK(memcmp(actual,expected,sizeof expected)==0);
+                for(size_t i=sizeof expected;i<sizeof actual;i++)CHECK(actual[i]==0xa5);
+                rinhash_gpu_profile profile;
+                CHECK(rinhash_gpu_session_compute_profiled(session,input,sizeof input,N,actual,sizeof actual,&profile)==RINHASH_OK);
+                CHECK(memcmp(actual,expected,sizeof expected)==0&&profile.hashes==N);
+                CHECK(rinhash_gpu_session_destroy(session)==RINHASH_OK);
+                tested++;
+                printf("CUDA device %u width %u block %u: 771 legacy vectors matched (normal/profile)\n",d,widths[w],blocks[j]);
+            }
+            if(!tested)printf("CUDA device %u width %u: no eligible geometry\n",d,widths[w]);
+        }
     }
     CHECK(rinhash_compute_batch(RINHASH_BACKEND_CUDA,input,sizeof input,33,actual,sizeof actual)==RINHASH_OK);
     CHECK(memcmp(actual,expected,33*32)==0);
