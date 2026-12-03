@@ -15,7 +15,13 @@ static int decode(const char *s, size_t n, uint8_t *out) {
     return 1;
 }
 int main(int argc,char **argv) {
-    if(argc!=2) return 2;
+    if(argc!=2 && argc!=3) return 2;
+    rinhash_backend backend=RINHASH_BACKEND_CPU_SCALAR;
+    if(argc==3) {
+        if(strcmp(argv[2],"sse2")!=0) return 2;
+        backend=RINHASH_BACKEND_CPU_SSE2;
+        if(!rinhash_backend_available(backend)) return 77;
+    }
     FILE *f=fopen(argv[1],"rb");
     if(!f) { perror(argv[1]); return 2; }
     char line[228];
@@ -31,7 +37,7 @@ int main(int argc,char **argv) {
            !decode(line,80,input) || !decode(line+161,32,expected)) {
             fprintf(stderr,"Malformed vector %zu\n",count); status=1;break;
         }
-        if(rinhash_compute(input,sizeof input,output)!=RINHASH_OK ||
+        if(rinhash_compute_batch(backend,input,sizeof input,1,output,sizeof output)!=RINHASH_OK ||
            memcmp(output,expected,sizeof output)!=0) {
             fprintf(stderr,"Digest mismatch at vector %zu\n",count);status=1;break;
         }

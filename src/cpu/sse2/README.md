@@ -1,2 +1,2 @@
-# cpu/sse2
-Reserved for native implementation; not implemented or enabled.
+# SSE2 backend
+Native SSE2 row-vector BLAKE3 compression specialized for the fixed 80-byte input. Argon2d and SHA3 use the same dependency implementations as scalar. Available only when compiled and supported by the CPU. AUTO selects this path when available. All 771 known-answer vectors are registered for explicit SSE2 testing; unsupported hardware reports skipped, not passed. Performance and full-suite execution remain unverified. Disable with RINHASH_ENABLE_SSE2=OFF.

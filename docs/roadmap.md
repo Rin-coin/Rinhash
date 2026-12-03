@@ -6,7 +6,8 @@
 - [ ] Build/test on Linux, Windows, macOS and ARM (Linux done 2026-12-03; Windows, macOS and ARM still pending)
 - [ ] Audit dependency licenses and pin immutable versions
 - [x] CPU/OS capability detection and preferred-backend query (tests written; execution pending)
-- [ ] SSE2, AVX2, AVX-512 and NEON native backends and integration into execution dispatch
+- [x] Native SSE2 fixed-length BLAKE3 stage and batch dispatch (execution and performance validation pending)
+- [ ] Native SIMD Argon2d and SHA3 stages; AVX2, AVX-512 and NEON backends
 - [ ] CUDA, HIP, OpenCL, Vulkan and Metal backends
 - [x] Common batch ABI, scalar dispatch and capacity/overflow/error handling (new tests written; execution pending)
 - [x] Optional OpenMP CPU batch dispatch and explicit worker limit (tests written; execution pending)

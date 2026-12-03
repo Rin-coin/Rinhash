@@ -1,9 +1,13 @@
-#include "rinhash.h"
+#include "internal.h"
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
 int rinhash_backend_available(rinhash_backend backend) {
+#ifdef RINHASH_HAVE_SSE2
+    if (backend == RINHASH_BACKEND_CPU_SSE2)
+        return (rinhash_cpu_features() & RINHASH_CPU_FEATURE_SSE2) != 0;
+#endif
     return backend == RINHASH_BACKEND_AUTO || backend == RINHASH_BACKEND_CPU_SCALAR;
 }
 
@@ -33,6 +37,11 @@ rinhash_status rinhash_compute_batch_parallel(rinhash_backend backend,
     uintptr_t a = (uintptr_t)inputs, b = (uintptr_t)outputs;
     if ((a <= b && b-a < in_len) || (b < a && a-b < out_len))
         return RINHASH_INVALID_ARGUMENT;
+    if (backend == RINHASH_BACKEND_AUTO) backend = rinhash_cpu_preferred_backend();
+    rinhash_status (*compute)(const uint8_t *,uint8_t *) = rh_scalar;
+#ifdef RINHASH_HAVE_SSE2
+    if (backend == RINHASH_BACKEND_CPU_SSE2) compute = rh_sse2;
+#endif
     uint8_t *staged = malloc(out_len);
     if (!staged) return RINHASH_OUT_OF_MEMORY;
     int failure = RINHASH_OK;
@@ -41,8 +50,7 @@ rinhash_status rinhash_compute_batch_parallel(rinhash_backend backend,
     #pragma omp parallel for if(workers > 1) num_threads(workers) schedule(static) reduction(max:failure)
 #endif
     for (size_t i=0; i<count; ++i) {
-        int result = rinhash_compute(inputs+i*RINHASH_INPUT_SIZE, RINHASH_INPUT_SIZE,
-                                     staged+i*RINHASH_HASH_SIZE);
+        int result = compute(inputs+i*RINHASH_INPUT_SIZE, staged+i*RINHASH_HASH_SIZE);
         if (result > failure) failure = result;
     }
     rinhash_status status = (rinhash_status)failure;
