@@ -28,3 +28,5 @@ When native Argon2d is opted in, each CPU batch kernel passes its selected backe
 
 ## GPU device API
 Explicit GPU requests now route through the common provider layer; device 0 is selected by the existing batch API, or use rinhash_compute_batch_gpu for an explicit index. AUTO remains CPU-only. GPU execution requires workers=1. No GPU provider is implemented yet; all GPU requests remain unsupported. See gpu-backend.md for the provider contract and device enumeration.
+
+The experimental CUDA provider is now available in source with RINHASH_ENABLE_CUDA=ON; earlier statements that all GPU backends are unimplemented describe the prior stage. Other GPU providers remain unsupported. AUTO remains CPU-only. CUDA device discovery does not imply that the experimental kernel has been verified on that device.

@@ -14,3 +14,6 @@ The fixed v1 stage in argon2d.cuh implements H0, two H-prime initial blocks, Bla
 
 ## SHA3-256
 The device-only rh_cuda::s3::hash32 helper uses explicit little-endian encoding, 136-byte rate, suffix 0x06 and final rate bit, followed by 24 Keccak-f[1600] rounds. One thread per input, 128 threads per block, bounded stage-only host launcher (65536 records). All three device stages now have source implementations but are not yet joined into a public provider. Tests cover 4096 CPU comparisons, optional OpenSSL comparisons, all 256 single-bit positions, launch tails, output sentinels and exact host in-place operation. CUDA compilation and execution remain pending.
+
+## Full provider (experimental)
+Enable RINHASH_ENABLE_CUDA=ON to register the fused on-device pipeline. RINHASH_ENABLE_CUDA_STAGES=ON independently enables stage tests. Both default OFF. Use CMAKE_CUDA_ARCHITECTURES matching the toolkit and hardware. The provider enumerates CUDA runtime devices, supports explicit device indices, allocates bounded reusable scratch tiles, performs all cryptographic stages on the GPU and copies only final digests back. The common provider dispatcher publishes output atomically. A 771-vector public API test runs on each enumerated device. Source implementation only: compilation, real-device tests and performance validation are pending.

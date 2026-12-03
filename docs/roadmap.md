@@ -43,7 +43,8 @@
 - [x] CUDA BLAKE2b/H-prime device primitives and bounded stage differential tests (compilation and device execution pending)
 - [x] CUDA fixed-parameter Argon2d device stage, bounded scratch tiling and differential test (compilation and device execution pending)
 - [x] CUDA fixed-length SHA3-256 / Keccak-f[1600] device stage and differential test (compilation and device execution pending)
-- [ ] CUDA provider, real device execution and cross-backend consensus verification
+- [x] Experimental CUDA full device pipeline, provider registration and bounded memory tiling (implementation and public API tests added; compilation pending)
+- [ ] CUDA real device execution, full legacy consensus verification and performance validation
 - [ ] GPU memory tiling, multi-device scheduling and asynchronous execution
 - [ ] CPU parallel performance and cross-platform runtime validation
 - [ ] Cross-backend tests, differential tests, sanitizers and fuzzing (x86 cross-backend vector runs, the Argon2d differential test and an ASan/UBSan run executed clean on Linux x86_64 2026-12-03; fuzzing not done, NEON backend not executed — see Progress log)
