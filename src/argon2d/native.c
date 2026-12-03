@@ -1,5 +1,6 @@
 /* Fixed RinHash v1 Argon2d, based on RFC 9106. */
 #include "internal.h"
+#include <openssl/crypto.h>
 #include <stdlib.h>
 #include <string.h>
 typedef struct { uint64_t w[128]; } block;
@@ -64,12 +65,12 @@ int rh_argon2d_native(const uint8_t input[32],uint8_t out[32]) {
     put32(&p,32);memcpy(p,input,32);p+=32;
     put32(&p,sizeof salt-1);memcpy(p,salt,sizeof salt-1);p+=sizeof salt-1;
     put32(&p,0);put32(&p,0);
-    if(!rh_blake2b(params,sizeof params,seed,64)) return 0;
+    if(!rh_blake2b(params,sizeof params,seed,64)) {OPENSSL_cleanse(params,sizeof params);return 0;}
     block *memory=malloc(64*sizeof *memory);
     if(!memory) return 0;
     for(unsigned i=0;i<2;i++) {
         p=seed+64;put32(&p,i);put32(&p,0);
-        if(!rh_argon_hprime(seed,sizeof seed,bytes,sizeof bytes)) {free(memory);return 0;}
+        if(!rh_argon_hprime(seed,sizeof seed,bytes,sizeof bytes)) {OPENSSL_cleanse(memory,64*sizeof *memory);free(memory);OPENSSL_cleanse(seed,sizeof seed);OPENSSL_cleanse(params,sizeof params);return 0;}
         for(unsigned j=0;j<128;j++) memory[i].w[j]=load64(bytes+8*j);
     }
     for(unsigned pass=0;pass<2;pass++) for(unsigned slice=0;slice<4;slice++) {
@@ -82,5 +83,7 @@ int rh_argon2d_native(const uint8_t input[32],uint8_t out[32]) {
     }
     for(unsigned j=0;j<128;j++) store64(bytes+8*j,memory[63].w[j]);
     int ok=rh_argon_hprime(bytes,sizeof bytes,out,32);
-    free(memory);return ok;
+    OPENSSL_cleanse(memory,64*sizeof *memory);free(memory);
+    OPENSSL_cleanse(seed,sizeof seed);OPENSSL_cleanse(bytes,sizeof bytes);OPENSSL_cleanse(params,sizeof params);
+    return ok;
 }

@@ -1,5 +1,6 @@
 #include "internal.h"
 #include <argon2.h>
+#include <openssl/crypto.h>
 #include <stdlib.h>
 #include <string.h>
 #if defined(_MSC_VER)
@@ -14,6 +15,7 @@ void rh_argon_workspace_begin(rh_argon_workspace *ws) {
 }
 void rh_argon_workspace_end(rh_argon_workspace *ws) {
     active=ws->previous;
+    if(ws->memory) OPENSSL_cleanse(ws->memory,ws->capacity);
     free(ws->memory); ws->memory=NULL; ws->capacity=0;
 }
 static int acquire(uint8_t **memory,size_t bytes) {
