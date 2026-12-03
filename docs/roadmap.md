@@ -12,7 +12,8 @@
 - [x] Four-lane AArch64 NEON BLAKE3 stage and grouped batch dispatch (execution and performance validation pending)
 - [x] Per-worker Argon2d workspace reuse through dependency allocator callbacks (tests written; execution pending)
 - [x] Native unkeyed BLAKE2b and Argon2 H-prime primitives (tests written; execution pending)
-- [ ] Native Argon2d block fill, indexing and finalization; independent stage vectors
+- [x] Native fixed-parameter Argon2d initialization, block fill, indexing and finalization (differential tests written; execution pending)
+- [ ] Execute independent stage and end-to-end vectors before enabling native Argon2d; scratch reuse and secure cleanup
 - [ ] Native SIMD Argon2d and SHA3 stages; ARM32 and MSVC ARM64 NEON build support
 - [ ] CUDA, HIP, OpenCL, Vulkan and Metal backends
 - [x] Common batch ABI, scalar dispatch and capacity/overflow/error handling (new tests written; execution pending)
