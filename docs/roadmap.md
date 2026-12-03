@@ -1,0 +1,13 @@
+# Roadmap
+- [x] C ABI and CPU reference integration
+- [x] API smoke tests written (execution pending)
+- [ ] Independent known-answer vectors from legacy Go
+- [ ] Build/test on Linux, Windows, macOS and ARM
+- [ ] Audit dependency licenses and pin immutable versions
+- [ ] SSE2, AVX2, AVX-512 and NEON native backends and dispatch
+- [ ] CUDA, HIP, OpenCL, Vulkan and Metal backends
+- [ ] GPU batch API, device selection and error handling
+- [ ] Cross-backend tests, differential tests, sanitizers and fuzzing
+- [ ] C++, Go, Rust and Python bindings
+- [ ] Throughput, latency, memory and power benchmarks
+- [ ] Independent security and consensus review before production use
