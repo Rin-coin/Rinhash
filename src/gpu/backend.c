@@ -131,3 +131,37 @@ rinhash_status rinhash_gpu_session_destroy(rinhash_gpu_session *p){
 #endif
     free(p->staged);free(p);return s;
 }
+
+static int overlaps(const void *a,size_t alen,const void *b,size_t blen){
+    uintptr_t x=(uintptr_t)a,y=(uintptr_t)b;
+    return alen&&blen&&((x<=y&&y-x<alen)||(y<x&&x-y<blen));
+}
+rinhash_status rinhash_gpu_session_get_info(rinhash_gpu_session *p,rinhash_gpu_session_info *out){
+    if(!p||!out)return RINHASH_INVALID_ARGUMENT;
+    if(p->poisoned)return RINHASH_DEVICE_ERROR;
+#ifdef RINHASH_HAVE_CUDA
+    rinhash_gpu_session_info tmp={0};
+    rinhash_status s=rh_cuda_session_get_info(p->state,&tmp);
+    if(s==RINHASH_OK)*out=tmp;
+    return s;
+#else
+    return RINHASH_UNSUPPORTED_BACKEND;
+#endif
+}
+rinhash_status rinhash_gpu_session_compute_profiled(rinhash_gpu_session *p,const uint8_t *inputs,size_t input_bytes,size_t count,uint8_t *outputs,size_t output_bytes,rinhash_gpu_profile *profile){
+    if(!p||!profile||count>p->max_batch)return RINHASH_INVALID_ARGUMENT;
+    if(p->poisoned)return RINHASH_DEVICE_ERROR;
+    rinhash_gpu_profile tmp={0};
+    if(!count){*profile=tmp;return RINHASH_OK;}
+    size_t in_len=count*80,out_len=count*32;
+    if(!inputs||!outputs||input_bytes<in_len||output_bytes<out_len||
+       overlaps(inputs,in_len,outputs,out_len)||overlaps(profile,sizeof *profile,inputs,in_len)||
+       overlaps(profile,sizeof *profile,outputs,out_len))return RINHASH_INVALID_ARGUMENT;
+#ifdef RINHASH_HAVE_CUDA
+    rinhash_status s=rh_cuda_session_compute_profiled(p->state,inputs,count,p->staged,&tmp);
+    if(s!=RINHASH_OK){p->poisoned=1;return s;}
+    memcpy(outputs,p->staged,out_len);*profile=tmp;return RINHASH_OK;
+#else
+    return RINHASH_UNSUPPORTED_BACKEND;
+#endif
+}

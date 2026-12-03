@@ -23,6 +23,8 @@ rinhash_status rh_gpu_execute(const rh_gpu_provider *provider,uint32_t index,
 extern const rh_gpu_provider rh_cuda_provider;
 rinhash_status rh_cuda_session_create(uint32_t index,size_t max_batch,size_t tile_limit,void **out);
 rinhash_status rh_cuda_session_compute(void *state,const uint8_t *input,size_t count,uint8_t *staged);
+rinhash_status rh_cuda_session_get_info(void *state,rinhash_gpu_session_info *out);
+rinhash_status rh_cuda_session_compute_profiled(void *state,const uint8_t *input,size_t count,uint8_t *staged,rinhash_gpu_profile *profile);
 rinhash_status rh_cuda_session_destroy(void *state);
 #endif
 #ifdef RINHASH_HAVE_HIP

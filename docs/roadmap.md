@@ -324,3 +324,9 @@ CUDA-only CTest total 1.64 s. These are user-supplied execution results, not ind
 - [x] Explicit reusable CUDA session API, retained stream/device buffers/host staging, configurable tile cap, benchmark mode and lifecycle tests (source implementation; build and device execution pending).
 - [ ] Measure session speedup at equal tile cap, sweep tile caps, profile kernel/transfer/clear overhead.
 - [ ] Warp-cooperative Argon2d, coalesced layout, occupancy tuning and heterogeneous CPU scheduling.
+
+### CUDA session profiling
+- [x] Record reported session sweep: best observed 350.004 kH/s at requested tile 8192; same-cap session did not demonstrate a speedup.
+- [x] Add opt-in event phase timing, actual tile/resource snapshot and benchmark profile mode; extend session tests (implementation only; compilation and execution pending).
+- [ ] Repeat sweeps, investigate event breakdown and actual tile sizes; choose reproducible candidates.
+- [ ] Implement verified automatic tile/block-size tuning and cache invalidation.

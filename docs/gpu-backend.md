@@ -37,3 +37,11 @@ release or wiping. Scratch is cleared per request, and device restoration is
 attempted after every call. Input/output buffers remain allocated until
 destroy; this API is intended for public hash inputs, not secret storage.
 Implementation not yet built or executed. See benchmarks/README.md.
+
+The session resource snapshot and opt-in profiled compute APIs expose actual
+tile capacity, explicit allocation bytes, CUDA function attributes and
+occupancy prediction, plus event intervals for transfers, fused kernel and
+scratch clear. The normal compute path remains uninstrumented. Profiling
+uses per-request events and preserves atomic output/error handling.
+Neither event timing nor static resource attributes constitute measured
+peak VRAM or achieved occupancy. Implementation validation pending.

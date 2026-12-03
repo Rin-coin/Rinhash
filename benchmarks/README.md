@@ -75,3 +75,36 @@ Median rates (H/s), all output comparisons passed:
 
 CPU rounds=5. These are reported one-shot measurements, not independent
 reruns. No claim of CPU/GPU concurrent throughput, power, or kernel-only rate.
+
+## Opt-in CUDA event profiling
+Use profile mode with the same arguments as session mode:
+    ./build-cuda/rinhash_bench cuda 65536 5 1 0 profile 8192
+Reports actual allocated tile, buffer bytes, compiler-reported register/local
+and static shared storage, and predicted active blocks per SM. Occupancy
+prediction is not measured utilization. Per-round CUDA event intervals are
+summed over tiles; reported phase times are arithmetic means, excluding the
+first call. Event creation/destruction, host pageable-memory staging, CPU
+validation, synchronization and submission overhead are not isolated by CUDA
+events. Event intervals may include stream scheduling gaps. Profile mode
+adds instrumentation overhead; use session mode for baseline throughput.
+Compare candidate caps using session mode first; profile the winners and
+losers separately. No automatic choice or default change is made yet.
+
+## User-reported session sweep, 2026-12-03
+RTX 5060 Ti, 65536 records, five timed rounds, all completed runs verified
+393216 digests each. Actual allocated tile and runtime versions were not
+reported by the previous benchmark.
+
+| Mode | Requested tile | Median ms | Median H/s |
+|---|---:|---:|---:|
+| oneshot | default 4096 | 293.523 | 223273.776 |
+| session | 4096 | 311.180 | 210605.123 |
+| session | 8192 | 187.244 | 350003.993 |
+| session | 16384 | 338.820 | 193424.007 |
+| session | 32768 | 361.207 | 181435.947 |
+| session | 65536 | 380.838 | 172083.712 |
+
+Session 8192 is the best observed candidate, not a confirmed universal
+optimum. Equal-cap session was slower than contemporaneous one-shot.
+The 4096-record session output was interrupted/incomplete, excluded.
+Repeat in different candidate orders before changing defaults.

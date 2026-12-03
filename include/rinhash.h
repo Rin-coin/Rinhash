@@ -58,6 +58,26 @@ rinhash_status rinhash_gpu_session_create(rinhash_backend backend,uint32_t devic
 rinhash_status rinhash_gpu_session_compute(rinhash_gpu_session *session,
     const uint8_t *inputs,size_t input_bytes,size_t count,uint8_t *outputs,size_t output_bytes);
 rinhash_status rinhash_gpu_session_destroy(rinhash_gpu_session *session);
+/* Session resource snapshot (not a measurement of peak VRAM). */
+typedef struct {
+    uint64_t tile_capacity, device_buffer_bytes;
+    uint64_t local_bytes_per_thread, static_shared_bytes_per_block;
+    uint32_t threads_per_block, registers_per_thread, multiprocessors;
+    uint32_t active_blocks_per_sm, max_threads_per_sm;
+    uint32_t reserved;
+} rinhash_gpu_session_info;
+typedef struct {
+    uint64_t hashes, tiles;
+    double h2d_ms, kernel_ms, d2h_ms, clear_ms;
+} rinhash_gpu_profile;
+/* Opt-in profiling only. A successful profiled request reports sums of
+ * CUDA stream event intervals, not host wall time or kernel occupancy.
+ * Profile and output remain unchanged on failure. Profile must not overlap
+ * input/output buffers. Zero-count request returns a zero profile. */
+rinhash_status rinhash_gpu_session_get_info(rinhash_gpu_session *session,rinhash_gpu_session_info *out);
+rinhash_status rinhash_gpu_session_compute_profiled(rinhash_gpu_session *session,
+    const uint8_t *inputs,size_t input_bytes,size_t count,uint8_t *outputs,size_t output_bytes,
+    rinhash_gpu_profile *profile);
 /* CPU/OS capability flags, independent of compiled backend availability. */
 #define RINHASH_CPU_FEATURE_SSE2 UINT32_C(1)
 #define RINHASH_CPU_FEATURE_AVX2 UINT32_C(2)

@@ -37,18 +37,20 @@ static int cmp(const void *a,const void *b){
     double x=*(const double*)a,y=*(const double*)b;
     return (x>y)-(x<y);
 }
-static rinhash_status run(rinhash_backend b,unsigned workers,uint32_t device,const uint8_t *in,size_t n,uint8_t *out,rinhash_gpu_session *session){
+static rinhash_status run(rinhash_backend b,unsigned workers,uint32_t device,const uint8_t *in,size_t n,uint8_t *out,rinhash_gpu_session *session,rinhash_gpu_profile *profile){
+    if(profile)return rinhash_gpu_session_compute_profiled(session,in,n*80,n,out,n*32,profile);
     if(session)return rinhash_gpu_session_compute(session,in,n*80,n,out,n*32);
     if(b>=RINHASH_BACKEND_CUDA)return rinhash_compute_batch_gpu(b,device,in,n*80,n,out,n*32);
     return rinhash_compute_batch_parallel(b,in,n*80,n,out,n*32,workers);
 }
 int main(int argc,char **argv){
     if(argc<2||argc>8){
-        fprintf(stderr,"Usage: %s BACKEND [BATCH=4096] [ROUNDS=5] [WORKERS=1] [DEVICE=0] [MODE=oneshot] [TILE=0]\n",argv[0]);return 2;
+        fprintf(stderr,"Usage: %s BACKEND [BATCH=4096] [ROUNDS=5] [WORKERS=1] [DEVICE=0] [MODE=oneshot|session|profile] [TILE=0]\n",argv[0]);return 2;
     }
     int b=-1;for(unsigned i=0;i<sizeof names/sizeof names[0];i++)if(!strcmp(argv[1],names[i]))b=(int)i;
     size_t n=4096,rounds=5,workers=1,device=0,tile=0;
-    int persistent=argc>6&&!strcmp(argv[6],"session");
+    int profiling=argc>6&&!strcmp(argv[6],"profile");
+    int persistent=profiling||(argc>6&&!strcmp(argv[6],"session"));
     if(b<0||(argc>2&&!parse(argv[2],1048576,&n))||(argc>3&&!parse(argv[3],1000,&rounds))||
        (argc>4&&!parse(argv[4],256,&workers))||(argc>5&&!parse(argv[5],UINT32_MAX,&device))||
        (argc>6&&!persistent&&strcmp(argv[6],"oneshot"))||(argc>7&&!parse(argv[7],65536,&tile))||
@@ -60,6 +62,8 @@ int main(int argc,char **argv){
     int rc=1;
     rinhash_gpu_session *session=NULL;
     double setup=0;
+    rinhash_gpu_profile profile={0},sum={0};
+    rinhash_gpu_session_info resources={0};
     if(!in||!out||!expected||!samples){fputs("Host allocation failed\n",stderr);goto done;}
     uint32_t s=UINT32_C(0x72696e31);
     for(size_t i=0;i<n*80;i++){s^=s<<13;s^=s>>17;s^=s<<5;in[i]=(uint8_t)s;}
@@ -73,26 +77,36 @@ int main(int argc,char **argv){
         double z=now();
         if(st!=RINHASH_OK||a<0||z<a){fprintf(stderr,"Session setup failed: %d\n",(int)st);goto done;}
         setup=z-a;
+        if(rinhash_gpu_session_get_info(session,&resources)!=RINHASH_OK){fputs("Session resource query failed\n",stderr);goto done;}
     }
     double start=now();
-    rinhash_status status=run((rinhash_backend)b,(unsigned)workers,(uint32_t)device,in,n,out,session);
+    rinhash_status status=run((rinhash_backend)b,(unsigned)workers,(uint32_t)device,in,n,out,session,profiling?&profile:NULL);
     double end=now();
     if(status!=RINHASH_OK){fprintf(stderr,"First call failed: %d\n",(int)status);goto done;}
     if(start<0||end<=start||memcmp(out,expected,n*32)){fputs("First call timing or digest verification failed\n",stderr);goto done;}
     double first=end-start,total=0;
     for(size_t i=0;i<rounds;i++){
         start=now();
-        status=run((rinhash_backend)b,(unsigned)workers,(uint32_t)device,in,n,out,session);
+        status=run((rinhash_backend)b,(unsigned)workers,(uint32_t)device,in,n,out,session,profiling?&profile:NULL);
         end=now();
         if(status!=RINHASH_OK||start<0||end<=start||memcmp(out,expected,n*32)){
             fprintf(stderr,"Round %zu failed (status %d)\n",i+1,(int)status);goto done;
         }
         samples[i]=end-start;total+=samples[i];
+        if(profiling){sum.h2d_ms+=profile.h2d_ms;sum.kernel_ms+=profile.kernel_ms;sum.d2h_ms+=profile.d2h_ms;sum.clear_ms+=profile.clear_ms;sum.tiles+=profile.tiles;}
     }
     qsort(samples,rounds,sizeof *samples,cmp);
     double median=rounds%2?samples[rounds/2]:(samples[rounds/2-1]+samples[rounds/2])/2;
     printf("backend=%s batch=%zu rounds=%zu workers=%zu device=%zu\n",names[b],n,rounds,workers,device);
-    printf("mode=%s requested_tile=%zu setup_ms=%.3f\n",persistent?"session":"oneshot",tile,setup*1000);
+    printf("mode=%s requested_tile=%zu setup_ms=%.3f\n",profiling?"profile":persistent?"session":"oneshot",tile,setup*1000);
+    if(persistent){
+        printf("actual_tile=%" PRIu64 " device_buffer_bytes=%" PRIu64 " threads_per_block=%u registers_per_thread=%u local_bytes_per_thread=%" PRIu64 " static_shared_bytes=%" PRIu64 "\n",resources.tile_capacity,resources.device_buffer_bytes,resources.threads_per_block,resources.registers_per_thread,resources.local_bytes_per_thread,resources.static_shared_bytes_per_block);
+        printf("sm_count=%u predicted_active_blocks_per_sm=%u max_threads_per_sm=%u\n",resources.multiprocessors,resources.active_blocks_per_sm,resources.max_threads_per_sm);
+    }
+    if(profiling){
+        printf("profile_mean_h2d_ms=%.3f profile_mean_kernel_ms=%.3f profile_mean_d2h_ms=%.3f profile_mean_clear_ms=%.3f mean_tiles=%.2f\n",sum.h2d_ms/rounds,sum.kernel_ms/rounds,sum.d2h_ms/rounds,sum.clear_ms/rounds,(double)sum.tiles/rounds);
+        printf("profile_kernel_hashes_per_second=%.3f\n",sum.kernel_ms>0?(double)n*rounds*1000/sum.kernel_ms:0);
+    }
     if(b==RINHASH_BACKEND_AUTO)printf("resolved_cpu=%s\n",names[rinhash_cpu_preferred_backend()]);
     if(b>=RINHASH_BACKEND_CUDA){
         rinhash_gpu_device_info info;

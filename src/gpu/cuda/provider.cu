@@ -180,3 +180,82 @@ extern "C" rinhash_status rh_cuda_session_destroy(void *state){
     if(restore)record(cudaSetDevice(previous),s);
     delete p;return s;
 }
+
+extern "C" rinhash_status rh_cuda_session_get_info(void *state,rinhash_gpu_session_info *out){
+    session_state *p=static_cast<session_state*>(state);
+    int previous=0;
+    cudaError_t e=cudaGetDevice(&previous);
+    if(e!=cudaSuccess)return translate(e);
+    e=cudaSetDevice((int)p->index);
+    if(e!=cudaSuccess)return translate(e);
+    rinhash_status s=RINHASH_OK;
+    cudaFuncAttributes attr{};
+    cudaDeviceProp prop{};
+    int blocks=0;
+    record(cudaFuncGetAttributes(&attr,pipeline),s);
+    if(s==RINHASH_OK)record(cudaGetDeviceProperties(&prop,(int)p->index),s);
+    if(s==RINHASH_OK)record(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&blocks,pipeline,threads,0),s);
+    record(cudaSetDevice(previous),s);
+    if(s==RINHASH_OK){
+        rinhash_gpu_session_info tmp{};
+        tmp.tile_capacity=p->tile;
+        tmp.device_buffer_bytes=p->tile*bytes_per_record;
+        tmp.local_bytes_per_thread=attr.localSizeBytes;
+        tmp.static_shared_bytes_per_block=attr.sharedSizeBytes;
+        tmp.registers_per_thread=(uint32_t)attr.numRegs;
+        tmp.threads_per_block=threads;
+        tmp.multiprocessors=(uint32_t)prop.multiProcessorCount;
+        tmp.active_blocks_per_sm=(uint32_t)blocks;
+        tmp.max_threads_per_sm=(uint32_t)prop.maxThreadsPerMultiProcessor;
+        *out=tmp;
+    }
+    return s;
+}
+namespace {
+static void elapsed(cudaEvent_t a,cudaEvent_t b,double &sum,rinhash_status &s){
+    if(s!=RINHASH_OK)return;
+    float ms=0;
+    record(cudaEventElapsedTime(&ms,a,b),s);
+    if(s==RINHASH_OK)sum+=(double)ms;
+}
+}
+extern "C" rinhash_status rh_cuda_session_compute_profiled(void *state,const uint8_t *input,size_t count,uint8_t *staged,rinhash_gpu_profile *out){
+    session_state *p=static_cast<session_state*>(state);
+    int previous=0;
+    cudaError_t e=cudaGetDevice(&previous);
+    if(e!=cudaSuccess)return translate(e);
+    e=cudaSetDevice((int)p->index);
+    if(e!=cudaSuccess)return translate(e);
+    rinhash_status s=RINHASH_OK;
+    rinhash_gpu_profile tmp{};
+    cudaEvent_t ev[4]={};
+    for(unsigned j=0;j<4&&s==RINHASH_OK;j++)record(cudaEventCreate(&ev[j]),s);
+    for(size_t offset=0;offset<count&&s==RINHASH_OK;){
+        size_t n=count-offset<p->tile?count-offset:p->tile;
+        record(cudaEventRecord(ev[0],p->stream),s);
+        if(s==RINHASH_OK)record(cudaMemcpyAsync(p->di,input+offset*80,n*80,cudaMemcpyHostToDevice,p->stream),s);
+        if(s==RINHASH_OK)record(cudaEventRecord(ev[1],p->stream),s);
+        if(s==RINHASH_OK){
+            pipeline<<<(unsigned)((n+threads-1)/threads),threads,0,p->stream>>>(p->di,n,p->dout,p->scratch);
+            record(cudaGetLastError(),s);
+        }
+        if(s==RINHASH_OK)record(cudaEventRecord(ev[2],p->stream),s);
+        if(s==RINHASH_OK)record(cudaMemcpyAsync(staged+offset*32,p->dout,n*32,cudaMemcpyDeviceToHost,p->stream),s);
+        if(s==RINHASH_OK)record(cudaEventRecord(ev[3],p->stream),s);
+        record(cudaStreamSynchronize(p->stream),s);
+        elapsed(ev[0],ev[1],tmp.h2d_ms,s);
+        elapsed(ev[1],ev[2],tmp.kernel_ms,s);
+        elapsed(ev[2],ev[3],tmp.d2h_ms,s);
+        tmp.tiles++;
+        offset+=n;
+    }
+    if(s==RINHASH_OK)record(cudaEventRecord(ev[0],p->stream),s);
+    record(cudaMemsetAsync(p->scratch,0,p->tile*scratch_per_record,p->stream),s);
+    if(s==RINHASH_OK)record(cudaEventRecord(ev[1],p->stream),s);
+    record(cudaStreamSynchronize(p->stream),s);
+    elapsed(ev[0],ev[1],tmp.clear_ms,s);
+    for(unsigned j=0;j<4;j++)if(ev[j])record(cudaEventDestroy(ev[j]),s);
+    record(cudaSetDevice(previous),s);
+    if(s==RINHASH_OK){tmp.hashes=count;*out=tmp;}
+    return s;
+}
