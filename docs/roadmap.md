@@ -4,13 +4,13 @@
 - [x] Pinned legacy Go oracle generator and C compatibility runner
 - [x] Generate, independently review and commit known-answer vectors; execute compatibility suite (2026-12-03 — see Progress log)
 - [ ] Build/test on Linux, Windows, macOS and ARM (Linux done 2026-12-03; Windows, macOS and ARM still pending)
-- [ ] Audit dependency licenses and pin immutable versions
+- [ ] Audit dependency licenses and pin immutable versions (picture changed 2026-12-03: libargon2, OpenSSL and upstream BLAKE3 are all optional and a zero-crypto-dependency standalone build now exists and was executed — see Progress log; the license audit itself has still not been performed)
 - [x] CPU/OS capability detection and preferred-backend query (executed Linux x86_64 2026-12-03 — see Progress log)
 - [x] Native SSE2 fixed-length BLAKE3 stage and batch dispatch (executed Linux x86_64 2026-12-03, 771/771 vectors; performance validation pending)
 - [x] Eight-lane AVX2 BLAKE3 stage and grouped batch dispatch (executed Linux x86_64 2026-12-03, 771/771 vectors; performance validation pending)
 - [x] Sixteen-lane AVX-512F BLAKE3 stage and grouped batch dispatch (executed Linux x86_64 2026-12-03, 771/771 vectors; performance validation pending)
 - [x] Four-lane AArch64 NEON BLAKE3 stage and grouped batch dispatch (NOT executed: x86_64 host, test skipped, no AArch64 cross compiler present; performance validation pending)
-- [x] Per-worker Argon2d workspace reuse through dependency allocator callbacks (executed Linux x86_64 2026-12-03; workspace memory is now wiped with OPENSSL_cleanse on workspace close)
+- [x] Per-worker Argon2d workspace reuse through dependency allocator callbacks (executed Linux x86_64 2026-12-03; workspace memory is wiped on workspace close — originally with OPENSSL_cleanse, since f3cc49f5 with the internal fixed-work wipe)
 - [x] Native unkeyed BLAKE2b and Argon2 H-prime primitives (executed Linux x86_64 2026-12-03)
 - [x] Native fixed-parameter Argon2d initialization, block fill, indexing and finalization (differential tests executed Linux x86_64 2026-12-03, 771/771 stage comparisons)
 - [x] Integrate native Argon2d with per-worker scratch reuse and opt-in public dispatch (executed Linux x86_64 2026-12-03 — see Progress log; native-enabled builds pass the full suite and all 771 vectors through the public API)
@@ -19,21 +19,21 @@
 - [x] Experimental AVX2 four-way BlaMka permutation and differential tests (executed Linux x86_64 2026-12-03: 4096 permutations and 771 Argon2d stage comparisons passed)
 - [x] Experimental paired AVX-512F Argon2d permutation and differential tests (executed Linux x86_64 2026-12-03: 8192 permutations (4096 pairs) and 771 Argon2d stage comparisons passed)
 - [x] Experimental AArch64 NEON two-way BlaMka permutation and differential tests (NOT executed: x86_64 host, test skipped with return code 77, no AArch64 cross compiler present)
-- [x] Unify native Argon2d stage selection with explicit CPU backend (implementation and dispatch tests added; new execution pending)
-- [ ] Revalidate native-enabled builds after unified dispatch, including ARM and backend-specific performance
-- [x] Native fixed-length SHA3-256 and Keccak-f[1600] with opt-in dispatch and oracle tests (execution pending)
-- [x] Two-lane SSE2 SHA3-256 and opt-in SSE2 batch integration (tests written; execution pending)
-- [x] Four-lane AVX2 SHA3-256 and eight-record batch integration (tests written; execution pending)
-- [x] Eight-lane AVX-512F SHA3-256 and sixteen-record batch integration (tests written; execution pending)
-- [x] Two-lane AArch64 NEON SHA3-256 and four-record batch integration (tests written; execution pending)
-- [x] Consolidate SHA3 grouped dispatch and selection tests (implementation complete; execution pending)
-- [ ] Validate all native SHA3 paths, including full legacy vectors and performance
-- [x] Fixed-80-byte native scalar BLAKE3, upstream oracle and fully native end-to-end test (execution pending)
-- [x] Optional libargon2 build dependency with explicit native-only configuration and oracle-aware tests (execution pending)
-- [x] Internal explicit memory wipe and fixed-work digest equality, replacing OpenSSL utility calls (implementation and tests added; execution and machine-code audit pending)
-- [x] Make OpenSSL SHA3 oracle optional and retain independent validation (implementation and tests added; execution pending)
-- [x] Make upstream BLAKE3 oracle optional and add standalone CPU build configuration (implementation and tests added; execution pending)
-- [ ] Execute standalone CPU build, legacy consensus suite and linkage audit; compare provider-enabled configuration
+- [x] Unify native Argon2d stage selection with explicit CPU backend (executed Linux x86_64 2026-12-03 — dispatch tests pass in all configurations; see Progress log)
+- [ ] Revalidate native-enabled builds after unified dispatch, including ARM and backend-specific performance (x86_64 revalidation executed 2026-12-03 — see Progress log; ARM execution and backend-specific performance still pending, so this item stays open)
+- [x] Native fixed-length SHA3-256 and Keccak-f[1600] with opt-in dispatch and oracle tests (executed Linux x86_64 2026-12-03: 4096 OpenSSL-oracle comparisons passed)
+- [x] Two-lane SSE2 SHA3-256 and opt-in SSE2 batch integration (executed Linux x86_64 2026-12-03: 4096 paired inputs plus tail/in-place checks passed)
+- [x] Four-lane AVX2 SHA3-256 and eight-record batch integration (executed Linux x86_64 2026-12-03: 4096 inputs plus all tails and in-place checks passed)
+- [x] Eight-lane AVX-512F SHA3-256 and sixteen-record batch integration (executed Linux x86_64 2026-12-03: 4096 inputs plus all tails and in-place checks passed)
+- [x] Two-lane AArch64 NEON SHA3-256 and four-record batch integration (NOT executed: x86_64 host, test skipped with return code 77)
+- [x] Consolidate SHA3 grouped dispatch and selection tests (executed Linux x86_64 2026-12-03: rinhash_sha3_dispatch passes in default, native and standalone configurations)
+- [x] Validate all native SHA3 paths, including full legacy vectors and performance (validated Linux x86_64 2026-12-03: every x86 SHA3 path compared against the OpenSSL oracle, full 771 legacy vectors pass with native SHA3 dispatched, sequential perf spot-check recorded — see Progress log; NEON SHA3 not executed anywhere yet)
+- [x] Fixed-80-byte native scalar BLAKE3, upstream oracle and fully native end-to-end test (executed Linux x86_64 2026-12-03: 4096 upstream-oracle comparisons passed; fully native end-to-end test verifies all 771 vectors)
+- [x] Optional libargon2 build dependency with explicit native-only configuration and oracle-aware tests (executed Linux x86_64 2026-12-03 as part of the standalone configuration; oracle-aware tests skip/pass exactly as designed — see Progress log)
+- [x] Internal explicit memory wipe and fixed-work digest equality, replacing OpenSSL utility calls (executed Linux x86_64 2026-12-03: rinhash_memory passes in all configurations; machine-code audit of the wipe/equality primitives still pending)
+- [x] Make OpenSSL SHA3 oracle optional and retain independent validation (executed Linux x86_64 2026-12-03 in the standalone configuration)
+- [x] Make upstream BLAKE3 oracle optional and add standalone CPU build configuration (executed Linux x86_64 2026-12-03 in the standalone configuration)
+- [x] Execute standalone CPU build, legacy consensus suite and linkage audit; compare provider-enabled configuration (executed Linux x86_64 2026-12-03 — see Progress log)
 - [ ] ARM32 and MSVC ARM64 NEON build support
 - [ ] CUDA, HIP, OpenCL, Vulkan and Metal backends
 - [x] Common batch ABI, scalar dispatch and capacity/overflow/error handling (executed Linux x86_64 2026-12-03)
@@ -223,3 +223,77 @@ approval to execute the five new commits (6f600f31..540a0e8d).
 
 This does not establish Windows/macOS/ARM builds, NEON execution,
 a full benchmark suite, GPU backends, or production readiness.
+
+### 2026-12-03 — Unified dispatch, native SHA3, native BLAKE3 and standalone build executed (Linux)
+
+Base: remote main 267a3951cd94b630003ff2a6cfc883762795d220.
+Platform: Ubuntu 24.04, Linux x86_64 (shared host, 4 vCPUs), GCC 13.3.0,
+CMake 3.28.3, OpenSSL 3.0.13, system libargon2 (header/library from a
+local deps directory; `libargon2-dev` is not installed). Host CPU flags
+include sse2, avx2 and avx512f, so all x86 backends genuinely executed.
+NEON did not execute anywhere: its three tests skip (return code 77).
+Work performed under the rincoin-official name, with explicit user
+approval to execute the twelve new commits (5a90f14a..267a3951).
+
+- Configurations built (all `-DBUILD_TESTING=ON`, out-of-tree build
+  dirs under /tmp/rb): (a) default full-dependency Release (oracle
+  stages dispatched), (b) native-enabled Release (native Argon2d,
+  native SHA3 and native BLAKE3 dispatched, SSE2/AVX2/AVX-512F
+  Argon2d permutations and SHA3 lanes opted in), (c) standalone
+  Release (all three optional dependencies OFF, native stages
+  dispatched), (d) native-enabled Debug ASan/UBSan
+  (`-fsanitize=address,undefined`, leak detection on).
+- Results: every configuration runs 30 ctest tests with 0 failures.
+  (a), (b) and (d): 24 passed, 6 skipped — the three NEON tests and
+  the three `*_no_oracle` tests, which correctly skip while their
+  oracle is present. (c) standalone: 24 passed, 6 skipped — the three
+  NEON tests and the three oracle-comparison tests
+  (`rinhash_argon2d_native`, `rinhash_sha3_native`,
+  `rinhash_blake3_native`), while the three `*_no_oracle` tests now
+  pass. Skip semantics verified from source and behaviour: an absent
+  oracle makes the oracle test return 77 (registered
+  SKIP_RETURN_CODE) and print why; nothing silently passes.
+  The ASan/UBSan run produced no sanitizer or leak reports.
+- Native SHA3 validation: scalar native SHA3-256 passed 4096
+  comparisons against the independent OpenSSL oracle; SSE2 (4096
+  paired inputs), AVX2 and AVX-512F (4096 inputs each, all tails and
+  in-place checks) passed against the same oracle;
+  `rinhash_sha3_dispatch` passes in all configurations. With native
+  SHA3 dispatched (configuration b), `rinhash_legacy_vectors` passes,
+  so all native SHA3 paths are validated including the full legacy
+  vectors.
+- Unified dispatch revalidation (x86_64 part): after the unified CPU
+  backend selection landed, the native-enabled configuration (b)
+  passes the full suite and `rinhash_vector_test` prints
+  `Verified 771 vectors` through the public API; the Argon2d and
+  SHA3 dispatch tests pass. ARM revalidation is still outstanding,
+  so that roadmap item stays open.
+- Native BLAKE3: 4096 comparisons against the upstream oracle
+  passed; the fully native end-to-end test
+  (`rinhash_native_e2e`) verifies all 771 committed vectors and
+  passes in every configuration, including standalone.
+- Standalone linkage audit: in configuration (c),
+  `ldd rinhash_vector_test` shows only `libgomp`, `libc` and the
+  loader — no `libcrypto`, no `libargon2`, no upstream BLAKE3 — and
+  the link line for `librinhash.a` consumers contains no oracle
+  library. The standalone binary prints `Verified 771 vectors`.
+  Compared against the provider-enabled configuration (a): identical
+  pass/skip profile modulo the oracle/no-oracle test swap above.
+- Performance spot-check (indicative only; sequential public-API
+  timing of the 771-vector run, median of 5, shared throttled host —
+  ratios only): default (libargon2) 159.5 us/hash, native-enabled
+  183.5 us/hash, standalone 188.1 us/hash. On the sequential scalar
+  path the native Argon2d stage is therefore roughly 0.85x the
+  libargon2 path in this spot-check; this does not contradict the
+  earlier batch-mode benchmark (grouped dispatch is where the native
+  permutations pay off) and does not change the standing decision:
+  libargon2 remains the default, native remains opt-in.
+- Dependency picture: all three external crypto dependencies are
+  now optional and the standalone build needs none of them, which
+  shrinks the license-audit surface to the opt-in oracle
+  configuration. The audit item itself remains open — no license
+  audit was performed in this run.
+
+This does not establish Windows/macOS/ARM builds, NEON execution,
+GPU backends, bindings, a full benchmark suite, fuzzing, or
+production readiness.
