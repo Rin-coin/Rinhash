@@ -7,14 +7,23 @@ int rinhash_backend_available(rinhash_backend backend) {
     return backend == RINHASH_BACKEND_AUTO || backend == RINHASH_BACKEND_CPU_SCALAR;
 }
 
-rinhash_status rinhash_compute_batch(rinhash_backend backend,
+int rinhash_cpu_parallel_available(void) {
+#ifdef RINHASH_HAVE_OPENMP
+    return 1;
+#else
+    return 0;
+#endif
+}
+rinhash_status rinhash_compute_batch_parallel(rinhash_backend backend,
     const uint8_t *inputs, size_t input_bytes, size_t count,
-    uint8_t *outputs, size_t output_bytes) {
+    uint8_t *outputs, size_t output_bytes, unsigned workers) {
+    if (workers == 0 || workers > 256) return RINHASH_INVALID_ARGUMENT;
     if ((int)backend < 0 || backend > RINHASH_BACKEND_METAL)
         return RINHASH_INVALID_ARGUMENT;
     if (!rinhash_backend_available(backend)) return RINHASH_UNSUPPORTED_BACKEND;
     if (count > SIZE_MAX / RINHASH_INPUT_SIZE || count > SIZE_MAX / RINHASH_HASH_SIZE)
         return RINHASH_INVALID_ARGUMENT;
+    if (workers > 1 && !rinhash_cpu_parallel_available()) return RINHASH_UNSUPPORTED_BACKEND;
     if (count == 0) return RINHASH_OK;
     size_t in_len = count * RINHASH_INPUT_SIZE;
     size_t out_len = count * RINHASH_HASH_SIZE;
@@ -26,13 +35,25 @@ rinhash_status rinhash_compute_batch(rinhash_backend backend,
         return RINHASH_INVALID_ARGUMENT;
     uint8_t *staged = malloc(out_len);
     if (!staged) return RINHASH_OUT_OF_MEMORY;
-    rinhash_status status = RINHASH_OK;
+    int failure = RINHASH_OK;
+    if (workers > count) workers = (unsigned)count;
+#ifdef RINHASH_HAVE_OPENMP
+    #pragma omp parallel for if(workers > 1) num_threads(workers) schedule(static) reduction(max:failure)
+#endif
     for (size_t i=0; i<count; ++i) {
-        status = rinhash_compute(inputs+i*RINHASH_INPUT_SIZE, RINHASH_INPUT_SIZE,
-                                 staged+i*RINHASH_HASH_SIZE);
-        if (status != RINHASH_OK) break;
+        int result = rinhash_compute(inputs+i*RINHASH_INPUT_SIZE, RINHASH_INPUT_SIZE,
+                                     staged+i*RINHASH_HASH_SIZE);
+        if (result > failure) failure = result;
     }
+    rinhash_status status = (rinhash_status)failure;
     if (status == RINHASH_OK) memcpy(outputs, staged, out_len);
     free(staged);
     return status;
+}
+
+rinhash_status rinhash_compute_batch(rinhash_backend backend,
+    const uint8_t *inputs, size_t input_bytes, size_t count,
+    uint8_t *outputs, size_t output_bytes) {
+    return rinhash_compute_batch_parallel(backend, inputs, input_bytes, count,
+                                         outputs, output_bytes, 1);
 }

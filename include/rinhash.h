@@ -10,7 +10,7 @@ extern "C" {
 #define RINHASH_ALGORITHM_VERSION 1u
 typedef enum {
     RINHASH_OK=0, RINHASH_INVALID_ARGUMENT=1, RINHASH_CRYPTO_ERROR=2,
-    RINHASH_UNSUPPORTED_BACKEND=3, RINHASH_OUT_OF_MEMORY=4
+    RINHASH_UNSUPPORTED_BACKEND=3, RINHASH_OUT_OF_MEMORY=4, RINHASH_THREAD_ERROR=5
 } rinhash_status;
 /* Exactly 80 input bytes. Output unchanged on error. */
 rinhash_status rinhash_compute(const uint8_t *input, size_t size, uint8_t output[32]);
@@ -32,6 +32,14 @@ int rinhash_backend_available(rinhash_backend backend);
 rinhash_status rinhash_compute_batch(rinhash_backend backend,
     const uint8_t *inputs, size_t input_bytes, size_t count,
     uint8_t *outputs, size_t output_bytes);
+/* Optional OpenMP CPU parallelism. Returns 0 if not compiled in. */
+int rinhash_cpu_parallel_available(void);
+/* workers: 1..256; explicit >1 requires parallel support.
+ * Same packed-buffer and all-or-nothing output contract as compute_batch.
+ * workers is an upper bound; runtime may use fewer threads. */
+rinhash_status rinhash_compute_batch_parallel(rinhash_backend backend,
+    const uint8_t *inputs, size_t input_bytes, size_t count,
+    uint8_t *outputs, size_t output_bytes, unsigned workers);
 #ifdef __cplusplus
 }
 #endif

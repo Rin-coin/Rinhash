@@ -8,7 +8,9 @@
 - [ ] SSE2, AVX2, AVX-512 and NEON native backends and dispatch
 - [ ] CUDA, HIP, OpenCL, Vulkan and Metal backends
 - [x] Common batch ABI, scalar dispatch and capacity/overflow/error handling (new tests written; execution pending)
-- [ ] GPU batch execution, device selection and parallel CPU dispatch
+- [x] Optional OpenMP CPU batch dispatch and explicit worker limit (tests written; execution pending)
+- [ ] GPU batch execution and device selection
+- [ ] CPU parallel performance and cross-platform runtime validation
 - [ ] Cross-backend tests, differential tests, sanitizers and fuzzing
 - [ ] C++, Go, Rust and Python bindings
 - [ ] Throughput, latency, memory and power benchmarks

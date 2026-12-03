@@ -2,6 +2,10 @@
 
 The public C ABI supports packed arrays of 80-byte input records and 32-byte output records. The caller supplies count and byte capacities. Count zero is a successful no-op for supported backends. Overlapping buffers, insufficient capacities, null nonempty buffers, and count multiplication overflow are rejected. The implementation stages results before committing output, so errors leave output unchanged. The caller must provide valid allocated buffers of the stated sizes.
 
-AUTO currently selects CPU_SCALAR. Explicit unavailable backends return RINHASH_UNSUPPORTED_BACKEND; no silent CPU fallback is allowed. No GPU or SIMD backend is implemented by this change. Scalar batching is sequential; temporary storage is 32 bytes per record plus cryptographic workspace. Split very large workloads into bounded batches. Backend IDs are reserved for future implementations, not a promise of device availability.
+AUTO currently selects CPU_SCALAR. Explicit unavailable backends return RINHASH_UNSUPPORTED_BACKEND; no silent CPU fallback is allowed. No GPU or SIMD backend is implemented by this change. The original batch API remains sequential; temporary storage is 32 bytes per record plus cryptographic workspace. Split very large workloads into bounded batches. Backend IDs are reserved for future implementations, not a promise of device availability.
 
-The existing single-hash ABI and v1 digest algorithm are unchanged. Device selection, async execution and parallel workers are future work.
+The existing single-hash ABI and v1 digest algorithm are unchanged. Device selection and async execution are future work.
+
+## Parallel CPU batches
+
+rinhash_compute_batch_parallel accepts an explicit worker limit from 1 to 256. OpenMP is optional and detected at build time; set RINHASH_ENABLE_OPENMP=OFF for a serial-only build. Query rinhash_cpu_parallel_available before requesting multiple workers. Unsupported parallel requests fail without modifying output. The runtime can schedule fewer threads than requested. Each worker hashes separate records and writes disjoint staging regions; output is published only after all workers succeed. No global thread settings are changed. No SIMD or GPU acceleration is claimed. The OpenMP runtime controls worker creation; the API cannot recover from runtime process termination on resource exhaustion. Each worker requires its own cryptographic workspace.
