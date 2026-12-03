@@ -8,7 +8,8 @@
 - [x] CPU/OS capability detection and preferred-backend query (tests written; execution pending)
 - [x] Native SSE2 fixed-length BLAKE3 stage and batch dispatch (execution and performance validation pending)
 - [x] Eight-lane AVX2 BLAKE3 stage and grouped batch dispatch (execution and performance validation pending)
-- [ ] Native SIMD Argon2d and SHA3 stages; AVX-512 and NEON backends
+- [x] Sixteen-lane AVX-512F BLAKE3 stage and grouped batch dispatch (execution and performance validation pending)
+- [ ] Native SIMD Argon2d and SHA3 stages; NEON backend
 - [ ] CUDA, HIP, OpenCL, Vulkan and Metal backends
 - [x] Common batch ABI, scalar dispatch and capacity/overflow/error handling (new tests written; execution pending)
 - [x] Optional OpenMP CPU batch dispatch and explicit worker limit (tests written; execution pending)

@@ -10,10 +10,14 @@ int main(void) {
 #elif defined(__aarch64__) || defined(_M_ARM64)
     CHECK(a & RINHASH_CPU_FEATURE_NEON);
 #endif
-    CHECK(rinhash_cpu_preferred_backend()==(rinhash_backend_available(RINHASH_BACKEND_CPU_AVX2)?RINHASH_BACKEND_CPU_AVX2:(rinhash_backend_available(RINHASH_BACKEND_CPU_SSE2)?RINHASH_BACKEND_CPU_SSE2:RINHASH_BACKEND_CPU_SCALAR)));
+    rinhash_backend preferred=RINHASH_BACKEND_CPU_SCALAR;
+    if(rinhash_backend_available(RINHASH_BACKEND_CPU_SSE2)) preferred=RINHASH_BACKEND_CPU_SSE2;
+    if(rinhash_backend_available(RINHASH_BACKEND_CPU_AVX2)) preferred=RINHASH_BACKEND_CPU_AVX2;
+    if(rinhash_backend_available(RINHASH_BACKEND_CPU_AVX512)) preferred=RINHASH_BACKEND_CPU_AVX512;
+    CHECK(rinhash_cpu_preferred_backend()==preferred);
     CHECK(rinhash_backend_available(rinhash_cpu_preferred_backend()));
     if(rinhash_backend_available(RINHASH_BACKEND_CPU_AVX2)) CHECK(a & RINHASH_CPU_FEATURE_AVX2);
-    CHECK(!rinhash_backend_available(RINHASH_BACKEND_CPU_AVX512));
+    if(rinhash_backend_available(RINHASH_BACKEND_CPU_AVX512)) CHECK(a & RINHASH_CPU_FEATURE_AVX512F);
     printf("CPU capability mask: 0x%lx\n",(unsigned long)a);
     return 0;
 }

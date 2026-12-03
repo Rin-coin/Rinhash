@@ -20,6 +20,7 @@ int main(int argc,char **argv) {
     if(argc==3) {
         if(strcmp(argv[2],"sse2")==0) backend=RINHASH_BACKEND_CPU_SSE2;
         else if(strcmp(argv[2],"avx2")==0) backend=RINHASH_BACKEND_CPU_AVX2;
+        else if(strcmp(argv[2],"avx512")==0) backend=RINHASH_BACKEND_CPU_AVX512;
         else return 2;
         if(!rinhash_backend_available(backend)) return 77;
     }
@@ -28,7 +29,7 @@ int main(int argc,char **argv) {
     char line[228];
     size_t count=0;
     int status=0;
-    uint8_t inputs[8*80],expected_all[8*32],outputs[8*32];
+    uint8_t inputs[16*80],expected_all[16*32],outputs[16*32];
     size_t used=0;
     while(fgets(line,sizeof line,f)) {
         uint8_t *input=inputs+used*80,*expected=expected_all+used*32;
@@ -41,7 +42,7 @@ int main(int argc,char **argv) {
             fprintf(stderr,"Malformed vector %zu\n",count); status=1;break;
         }
         ++used;
-        if(used==8) {
+        if(used==16) {
             if(rinhash_compute_batch(backend,inputs,used*80,used,outputs,used*32)!=RINHASH_OK ||
                memcmp(outputs,expected_all,used*32)!=0) {
                 fprintf(stderr,"Digest mismatch in batch ending at %zu\n",count);status=1;break;
