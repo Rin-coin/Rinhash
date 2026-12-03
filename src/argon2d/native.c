@@ -30,16 +30,32 @@ void rh_argon_permute_scalar(uint64_t v[16]) {
     g(v,v+5,v+10,v+15);g(v+1,v+6,v+11,v+12);
     g(v+2,v+7,v+8,v+13);g(v+3,v+4,v+9,v+14);
 }
-static void fill(const block *prev,const block *ref,block *dst,int xor_old,rh_argon_permute_fn permute) {
+static void fill(const block *prev,const block *ref,block *dst,int xor_old,rh_argon_permute_fn permute,rh_argon_permute2_fn pair) {
     block r,z;
     for(unsigned i=0;i<128;i++) r.w[i]=prev->w[i]^ref->w[i];
     z=r;
+    if(pair) {
+        for(unsigned i=0;i<8;i+=2) pair(z.w+16*i,z.w+16*(i+1));
+        for(unsigned i=0;i<8;i+=2) {
+            uint64_t a[16],b[16];
+            for(unsigned j=0;j<8;j++) for(unsigned k=0;k<2;k++) {
+                a[2*j+k]=z.w[16*j+2*i+k];
+                b[2*j+k]=z.w[16*j+2*(i+1)+k];
+            }
+            pair(a,b);
+            for(unsigned j=0;j<8;j++) for(unsigned k=0;k<2;k++) {
+                z.w[16*j+2*i+k]=a[2*j+k];
+                z.w[16*j+2*(i+1)+k]=b[2*j+k];
+            }
+        }
+    } else {
     for(unsigned i=0;i<8;i++) permute(z.w+16*i);
     for(unsigned i=0;i<8;i++) {
         uint64_t col[16];
         for(unsigned j=0;j<8;j++) {col[2*j]=z.w[16*j+2*i];col[2*j+1]=z.w[16*j+2*i+1];}
         permute(col);
         for(unsigned j=0;j<8;j++) {z.w[16*j+2*i]=col[2*j];z.w[16*j+2*i+1]=col[2*j+1];}
+    }
     }
     for(unsigned i=0;i<128;i++) {
         uint64_t x=r.w[i]^z.w[i];
@@ -55,11 +71,11 @@ static unsigned reference_index(unsigned pass,unsigned slice,unsigned index,uint
     uint32_t relative=area-1-(uint32_t)(((uint64_t)area*x)>>32);
     return (start+relative)%64;
 }
-int rh_argon2d_native_with_permute(const uint8_t input[32],uint8_t out[32],rh_argon_permute_fn permute) {
+static int native_impl(const uint8_t input[32],uint8_t out[32],rh_argon_permute_fn permute,rh_argon_permute2_fn pair) {
     static const uint8_t salt[]="RinCoinSalt";
     uint8_t params[24+4+32+4+sizeof salt-1+8],seed[72],bytes[1024];
     uint8_t *p=params;
-    if(!input||!out||!permute) return 0;
+    if(!input||!out||(!permute&&!pair)) return 0;
     put32(&p,1);put32(&p,32);put32(&p,64);put32(&p,2);
     put32(&p,0x13);put32(&p,0);
     put32(&p,32);memcpy(p,input,32);p+=32;
@@ -78,7 +94,7 @@ int rh_argon2d_native_with_permute(const uint8_t input[32],uint8_t out[32],rh_ar
         for(unsigned i=first;i<16;i++) {
             unsigned current=slice*16+i,prev=(current+63)%64;
             unsigned ref=reference_index(pass,slice,i,(uint32_t)memory[prev].w[0]);
-            fill(memory+prev,memory+ref,memory+current,pass!=0,permute);
+            fill(memory+prev,memory+ref,memory+current,pass!=0,permute,pair);
         }
     }
     for(unsigned j=0;j<128;j++) store64(bytes+8*j,memory[63].w[j]);
@@ -88,7 +104,17 @@ int rh_argon2d_native_with_permute(const uint8_t input[32],uint8_t out[32],rh_ar
     return ok;
 }
 
+int rh_argon2d_native_with_permute(const uint8_t input[32],uint8_t out[32],rh_argon_permute_fn permute) {
+    return native_impl(input,out,permute,NULL);
+}
+int rh_argon2d_native_with_permute2(const uint8_t input[32],uint8_t out[32],rh_argon_permute2_fn pair) {
+    return native_impl(input,out,NULL,pair);
+}
 int rh_argon2d_native(const uint8_t input[32],uint8_t out[32]) {
+#if defined(RINHASH_HAVE_AVX512) && defined(RINHASH_USE_ARGON2D_AVX512)
+    if(rinhash_cpu_features() & RINHASH_CPU_FEATURE_AVX512F)
+        return rh_argon2d_native_with_permute2(input,out,rh_argon_permute2_avx512);
+#endif
 #if defined(RINHASH_HAVE_AVX2) && defined(RINHASH_USE_ARGON2D_AVX2)
     if(rinhash_cpu_features() & RINHASH_CPU_FEATURE_AVX2)
         return rh_argon2d_native_with_permute(input,out,rh_argon_permute_avx2);

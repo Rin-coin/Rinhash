@@ -16,6 +16,11 @@ uint8_t *rh_argon_scratch_acquire(size_t bytes);
 void rh_argon_scratch_release(uint8_t *p,size_t bytes);
 int rh_argon2d_oracle(const uint8_t input[32],uint8_t out[32]);
 typedef void (*rh_argon_permute_fn)(uint64_t v[16]);
+typedef void (*rh_argon_permute2_fn)(uint64_t a[16],uint64_t b[16]);
+#ifdef RINHASH_HAVE_AVX512
+void rh_argon_permute2_avx512(uint64_t a[16],uint64_t b[16]);
+#endif
+int rh_argon2d_native_with_permute2(const uint8_t input[32],uint8_t out[32],rh_argon_permute2_fn pair);
 void rh_argon_permute_scalar(uint64_t v[16]);
 #ifdef RINHASH_HAVE_SSE2
 void rh_argon_permute_sse2(uint64_t v[16]);
