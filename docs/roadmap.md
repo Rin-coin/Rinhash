@@ -1,7 +1,8 @@
 # Roadmap
 - [x] C ABI and CPU reference integration
 - [x] API smoke tests written (execution pending)
-- [ ] Independent known-answer vectors from legacy Go
+- [x] Pinned legacy Go oracle generator and C compatibility runner
+- [ ] Generate, independently review and commit known-answer vectors; execute compatibility suite
 - [ ] Build/test on Linux, Windows, macOS and ARM
 - [ ] Audit dependency licenses and pin immutable versions
 - [ ] SSE2, AVX2, AVX-512 and NEON native backends and dispatch
