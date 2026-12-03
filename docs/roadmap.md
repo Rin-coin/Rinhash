@@ -21,7 +21,8 @@
 - [x] Experimental AArch64 NEON two-way BlaMka permutation and differential tests (NOT executed: x86_64 host, test skipped with return code 77, no AArch64 cross compiler present)
 - [x] Unify native Argon2d stage selection with explicit CPU backend (implementation and dispatch tests added; new execution pending)
 - [ ] Revalidate native-enabled builds after unified dispatch, including ARM and backend-specific performance
-- [ ] SHA3 native/SIMD stages; ARM32 and MSVC ARM64 NEON build support
+- [x] Native fixed-length SHA3-256 and Keccak-f[1600] with opt-in dispatch and oracle tests (execution pending)
+- [ ] SHA3 SIMD stages; ARM32 and MSVC ARM64 NEON build support
 - [ ] CUDA, HIP, OpenCL, Vulkan and Metal backends
 - [x] Common batch ABI, scalar dispatch and capacity/overflow/error handling (executed Linux x86_64 2026-12-03)
 - [x] Optional OpenMP CPU batch dispatch and explicit worker limit (executed Linux x86_64 2026-12-03, both OpenMP-on and OpenMP-off builds)

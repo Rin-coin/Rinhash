@@ -38,6 +38,9 @@ rinhash_backend rh_argon2d_native_backend(rinhash_backend requested);
 int rh_argon2d_for_backend(rinhash_backend backend,const uint8_t input[32],uint8_t out[32]);
 int rh_argon2d_native_for_backend(rinhash_backend backend,const uint8_t input[32],uint8_t out[32]);
 int rh_argon2d(const uint8_t input[32], uint8_t out[32]);
+void rh_keccak_f1600(uint64_t a[25]);
+int rh_sha3_native(const uint8_t input[32],uint8_t out[32]);
+int rh_sha3_oracle(const uint8_t input[32],uint8_t out[32]);
 int rh_sha3(const uint8_t input[32], uint8_t out[32]);
 rinhash_status rh_scalar(const uint8_t input[80], uint8_t out[32]);
 #ifdef RINHASH_HAVE_SSE2
