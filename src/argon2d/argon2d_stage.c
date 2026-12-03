@@ -32,7 +32,19 @@ static void release(uint8_t *memory,size_t bytes) {
     (void)bytes;
     if(active && memory==active->memory) active->leased=0;
 }
-int rh_argon2d(const uint8_t input[32], uint8_t out[32]) {
+/* Native allocation uses the same thread-local scope as libargon2. */
+uint8_t *rh_argon_scratch_acquire(size_t bytes) {
+    uint8_t *p=NULL;
+    if(!active) return malloc(bytes);
+    return acquire(&p,bytes)==0?p:NULL;
+}
+void rh_argon_scratch_release(uint8_t *p,size_t bytes) {
+    if(!p) return;
+    OPENSSL_cleanse(p,bytes);
+    if(active && active->memory==p) release(p,bytes);
+    else free(p);
+}
+int rh_argon2d_oracle(const uint8_t input[32], uint8_t out[32]) {
     static const uint8_t salt[]="RinCoinSalt";
     if(!active)
         return argon2_hash(2,64,1,input,32,salt,sizeof salt-1,out,32,NULL,0,Argon2_d,ARGON2_VERSION_13)==ARGON2_OK;
@@ -51,4 +63,12 @@ int rh_argon2d(const uint8_t input[32], uint8_t out[32]) {
     int result=argon2_ctx(&ctx,Argon2_d);
     if(active->leased) { active->leased=0; return 0; }
     return result==ARGON2_OK;
+}
+
+int rh_argon2d(const uint8_t input[32],uint8_t out[32]) {
+#ifdef RINHASH_USE_NATIVE_ARGON2D
+    return rh_argon2d_native(input,out);
+#else
+    return rh_argon2d_oracle(input,out);
+#endif
 }

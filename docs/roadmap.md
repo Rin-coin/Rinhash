@@ -13,7 +13,8 @@
 - [x] Per-worker Argon2d workspace reuse through dependency allocator callbacks (executed Linux x86_64 2026-12-03; workspace memory is now wiped with OPENSSL_cleanse on workspace close)
 - [x] Native unkeyed BLAKE2b and Argon2 H-prime primitives (executed Linux x86_64 2026-12-03)
 - [x] Native fixed-parameter Argon2d initialization, block fill, indexing and finalization (differential tests executed Linux x86_64 2026-12-03, 771/771 stage comparisons)
-- [ ] Execute independent stage and end-to-end vectors before enabling native Argon2d; scratch reuse and secure cleanup (stage differential 771/771 and end-to-end 771/771 executed Linux x86_64 2026-12-03, and secure cleanup implemented for the native scratch and the reused workspace; NOT checked off because native Argon2d is still not dispatched by the public API — the remaining step is integrating it with the per-worker workspace allocator so enabling it does not bypass scratch reuse; see Progress log)
+- [x] Integrate native Argon2d with per-worker scratch reuse and opt-in public dispatch (implementation complete; new execution pending)
+- [ ] Validate native-enabled builds, benchmark, then decide default; retain independent libargon2 oracle
 - [ ] Native SIMD Argon2d and SHA3 stages; ARM32 and MSVC ARM64 NEON build support
 - [ ] CUDA, HIP, OpenCL, Vulkan and Metal backends
 - [x] Common batch ABI, scalar dispatch and capacity/overflow/error handling (executed Linux x86_64 2026-12-03)

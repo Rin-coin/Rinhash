@@ -168,3 +168,8 @@ if(BUILD_TESTING AND RINHASH_VECTOR_FILE)
   target_link_libraries(rinhash_argon2d_e2e_test PRIVATE rinhash)
   add_test(NAME rinhash_argon2d_e2e COMMAND rinhash_argon2d_e2e_test "${RINHASH_VECTOR_ABS}")
 endif()
+
+option(RINHASH_USE_NATIVE_ARGON2D "Use experimental native Argon2d in public hashing APIs" OFF)
+if(RINHASH_USE_NATIVE_ARGON2D)
+  target_compile_definitions(rinhash PRIVATE RINHASH_USE_NATIVE_ARGON2D=1)
+endif()

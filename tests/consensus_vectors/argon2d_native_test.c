@@ -9,7 +9,7 @@ int main(void) {
             state^=state<<13;state^=state>>17;state^=state<<5;
             input[i]=n==0?0:n==1?255:n==2?(uint8_t)i:(uint8_t)state;
         }
-        if(!rh_argon2d(input,expected)||!rh_argon2d_native(input,actual)||memcmp(expected,actual,32)) {
+        if(!rh_argon2d_oracle(input,expected)||!rh_argon2d_native(input,actual)||memcmp(expected,actual,32)) {
             fprintf(stderr,"Argon2d mismatch at case %u\n",n);return 1;
         }
     }
