@@ -65,6 +65,15 @@ rinhash_status rinhash_gpu_session_create_ex(rinhash_backend backend,uint32_t de
  * Legacy constructors retain width 1. */
 rinhash_status rinhash_gpu_session_create_variant(rinhash_backend backend,uint32_t device_index,
     size_t max_batch,size_t tile_limit,uint32_t threads_per_block,uint32_t width,rinhash_gpu_session **out);
+/* Explicit permutation implementation; legacy constructors use SHARED.
+ * SHUFFLE16 requires width 16 and no dynamic permutation shared memory. */
+typedef enum {
+    RINHASH_GPU_PERMUTATION_SHARED=0,
+    RINHASH_GPU_PERMUTATION_SHUFFLE16=1
+} rinhash_gpu_permutation;
+rinhash_status rinhash_gpu_session_create_kernel(rinhash_backend backend,uint32_t device_index,
+    size_t max_batch,size_t tile_limit,uint32_t threads_per_block,uint32_t width,
+    rinhash_gpu_permutation permutation,rinhash_gpu_session **out);
 rinhash_status rinhash_gpu_session_compute(rinhash_gpu_session *session,
     const uint8_t *inputs,size_t input_bytes,size_t count,uint8_t *outputs,size_t output_bytes);
 rinhash_status rinhash_gpu_session_destroy(rinhash_gpu_session *session);

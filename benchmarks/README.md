@@ -215,3 +215,25 @@ bytes per thread versus scalar-thread 96 and 3440; this does not establish
 lower total local memory per hash. Best configuration needs independent
 longer confirmation. The new shuffle16 experiment is stage-only, so
 existing throughput commands still exercise the shared-memory variant.
+
+## Shuffle16 and extended cooperative tile sweep
+The user-reported stage-only test matched all 771 inputs plus tails for
+shuffle16, and all five existing widths. CTest 29 passed, 9 skipped,
+zero failures (5.75 s); verbose Argon2d 0.55 s. Clock-skew warnings remain.
+The integrated variant has not yet been compiled or benchmarked.
+
+Session/profile accept PERM after WIDTH: shared (default) or shuffle
+(width 16 only).
+    ./build-cuda/rinhash_bench cuda 65536 10 1 0 session 12288 128 16 shared
+    ./build-cuda/rinhash_bench cuda 65536 10 1 0 session 12288 128 16 shuffle
+    ./build-cuda/rinhash_bench cuda 65536 5 1 0 profile 12288 128 16 shuffle
+
+Tune adds shuffle16 and extends shared16/shared32/shuffle16 tile caps
+with 16384,24576,32768,49152,65536. Scalar/shared4/shared8 retain the
+six original caps. Up to 204 candidates, subject to batch, available
+memory and geometry constraints. Results include recommended_permutation.
+    ./build-cuda/rinhash_bench cuda 65536 3 1 0 tune
+
+Explicit tile allocation remains bounded by half reported free VRAM and
+max_batch. Tile 65536 requests about 4.01 GiB of explicit device buffers,
+not total peak VRAM. No automatic default change or persistent cache.

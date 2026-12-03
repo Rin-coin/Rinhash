@@ -2,6 +2,7 @@
 #include "blake3.cuh"
 #include "argon2d.cuh"
 #include "argon2d_cooperative.cuh"
+#include "argon2d_shuffle.cuh"
 #include "sha3.cuh"
 #include <string.h>
 #include <new>
@@ -50,6 +51,15 @@ template<unsigned W> static __global__ void pipeline_coop(const uint8_t *input,s
     uint8_t first[32],second[32];
     if(lane==0)rh_cuda::blake3_80(input+i*80,first);
     rh_cuda::a2::coop_hash32<W>(first,second,scratch+i*64,z);
+    if(lane==0)rh_cuda::s3::hash32(second,out+i*32);
+}
+static __global__ void pipeline_shuffle16(const uint8_t *input,size_t n,uint8_t *out,rh_cuda::a2::block *scratch){
+    size_t i=((size_t)blockIdx.x*blockDim.x+threadIdx.x)/16;
+    if(i>=n)return;
+    unsigned lane=threadIdx.x%16;
+    uint8_t first[32],second[32];
+    if(lane==0)rh_cuda::blake3_80(input+i*80,first);
+    rh_cuda::a2::shuffle_hash32_16(first,second,scratch+i*64);
     if(lane==0)rh_cuda::s3::hash32(second,out+i*32);
 }
 static void record(cudaError_t e,rinhash_status &status){
@@ -141,13 +151,13 @@ static void release(session_state *p,rinhash_status &s){
     if(p->stream)record(cudaStreamDestroy(p->stream),s);
 }
 }
-extern "C" rinhash_status rh_cuda_session_create(uint32_t index,size_t max_batch,size_t tile_limit,uint32_t block_threads,uint32_t width,void **out){
+extern "C" rinhash_status rh_cuda_session_create(uint32_t index,size_t max_batch,size_t tile_limit,uint32_t block_threads,uint32_t width,rinhash_gpu_permutation permutation,void **out){
     session_state *p=new(std::nothrow) session_state{};
     if(!p)return RINHASH_OUT_OF_MEMORY;
     p->index=index;p->block_threads=block_threads;p->width=width;
-    p->kernel=select_kernel(width);
+    p->kernel=permutation==RINHASH_GPU_PERMUTATION_SHUFFLE16?reinterpret_cast<const void*>(pipeline_shuffle16):select_kernel(width);
     if(!p->kernel){delete p;return RINHASH_INVALID_ARGUMENT;}
-    p->shared_bytes=width==1?0:(block_threads/width)*sizeof(rh_cuda::a2::block);
+    p->shared_bytes=(width==1||permutation==RINHASH_GPU_PERMUTATION_SHUFFLE16)?0:(block_threads/width)*sizeof(rh_cuda::a2::block);
     int previous=0;
     cudaError_t e=cudaGetDevice(&previous);
     if(e!=cudaSuccess){delete p;return translate(e);}

@@ -37,12 +37,13 @@ int main(int argc,char **argv){
         for(size_t i=sizeof expected;i<sizeof actual;i++)CHECK(actual[i]==0xa5);
         CHECK(rinhash_compute_batch_gpu(RINHASH_BACKEND_CUDA,d,NULL,0,0,NULL,0)==RINHASH_OK);
         printf("CUDA device %u (%s): 771 legacy vectors matched\n",d,info.name);
-        const uint32_t widths[]={1,4,8,16,32},blocks[]={32,64,128,256};
-        for(size_t w=0;w<5;w++){
+        const uint32_t widths[]={1,4,8,16,32,16},blocks[]={32,64,128,256};
+        for(size_t w=0;w<6;w++){
+            rinhash_gpu_permutation perm=w==5?RINHASH_GPU_PERMUTATION_SHUFFLE16:RINHASH_GPU_PERMUTATION_SHARED;
             unsigned tested=0;
             for(size_t j=0;j<4;j++){
                 rinhash_gpu_session *session=NULL;
-                s=rinhash_gpu_session_create_variant(RINHASH_BACKEND_CUDA,d,N,257,blocks[j],widths[w],&session);
+                s=rinhash_gpu_session_create_kernel(RINHASH_BACKEND_CUDA,d,N,257,blocks[j],widths[w],perm,&session);
                 if(s==RINHASH_UNSUPPORTED_BACKEND){CHECK(session==NULL);continue;}
                 CHECK(s==RINHASH_OK);
                 memset(actual,0xa5,sizeof actual);
@@ -54,11 +55,15 @@ int main(int argc,char **argv){
                 CHECK(memcmp(actual,expected,sizeof expected)==0&&profile.hashes==N);
                 CHECK(rinhash_gpu_session_destroy(session)==RINHASH_OK);
                 tested++;
-                printf("CUDA device %u width %u block %u: 771 legacy vectors matched (normal/profile)\n",d,widths[w],blocks[j]);
+                printf("CUDA device %u width %u block %u permutation %s: 771 legacy vectors matched (normal/profile)\n",d,widths[w],blocks[j],perm?"shuffle":"shared");
             }
-            if(!tested)printf("CUDA device %u width %u: no eligible geometry\n",d,widths[w]);
+            if(!tested)printf("CUDA device %u width %u permutation %s: no eligible geometry\n",d,widths[w],perm?"shuffle":"shared");
         }
     }
+    rinhash_gpu_session *invalid=NULL;
+    CHECK(rinhash_gpu_session_create_kernel(RINHASH_BACKEND_CUDA,0,N,257,128,8,RINHASH_GPU_PERMUTATION_SHUFFLE16,&invalid)==RINHASH_INVALID_ARGUMENT);
+    CHECK(rinhash_gpu_session_create_kernel(RINHASH_BACKEND_CUDA,0,N,257,128,16,(rinhash_gpu_permutation)99,&invalid)==RINHASH_INVALID_ARGUMENT);
+    CHECK(invalid==NULL);
     CHECK(rinhash_compute_batch(RINHASH_BACKEND_CUDA,input,sizeof input,33,actual,sizeof actual)==RINHASH_OK);
     CHECK(memcmp(actual,expected,33*32)==0);
     memset(actual,0xa5,sizeof actual);

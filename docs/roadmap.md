@@ -355,3 +355,10 @@ CUDA-only CTest total 1.64 s. These are user-supplied execution results, not ind
 - [x] Independent shuffle16 stage experiment: eight logical words per thread, half-warp G exchanges and three-bit butterfly transpose; no shared permutation block. Leader-only H-prime unchanged. CPU differential/tail tests added; CUDA compilation and execution pending.
 - [ ] Validate shuffle16 on hardware and Compute Sanitizer; compare resources and speed against shared16 before adopting.
 - [ ] Integrate shuffle16 as explicit provider variant; optimize duplicated G work and H-prime; expand tile search beyond 12288 for cooperative variants.
+
+### Shuffle16 provider and expanded tuning
+- [x] User-reported RTX 5060 Ti shuffle16 stage validation: all six variants matched 771 inputs and tails; 29 tests passed, 9 skipped, zero failures (5.75 s); verbose Argon2d 0.55 s. Clock skew warnings persisted.
+- [x] Explicit permutation constructor and fused shuffle16 kernel, shared16 baseline retained, selected-kernel resource and profile path, legacy vectors extended (source implementation; build/device execution pending).
+- [x] CLI comparison and expanded search for shared16/shared32/shuffle16, up to 204 candidates, tile caps through 65536.
+- [ ] Validate integrated shuffle16, measure full pipeline, run sanitizer, confirm best candidates in fresh processes.
+- [ ] Reduce duplicate G arithmetic and leader-only H-prime costs; use measured results to guide adoption.

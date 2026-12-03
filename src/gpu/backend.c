@@ -92,6 +92,11 @@ rinhash_status rinhash_gpu_session_create_ex(rinhash_backend b,uint32_t index,si
     return rinhash_gpu_session_create_variant(b,index,max_batch,tile_limit,threads_per_block,1,out);
 }
 rinhash_status rinhash_gpu_session_create_variant(rinhash_backend b,uint32_t index,size_t max_batch,size_t tile_limit,uint32_t threads_per_block,uint32_t width,rinhash_gpu_session **out){
+    return rinhash_gpu_session_create_kernel(b,index,max_batch,tile_limit,threads_per_block,width,RINHASH_GPU_PERMUTATION_SHARED,out);
+}
+rinhash_status rinhash_gpu_session_create_kernel(rinhash_backend b,uint32_t index,size_t max_batch,size_t tile_limit,uint32_t threads_per_block,uint32_t width,rinhash_gpu_permutation permutation,rinhash_gpu_session **out){
+    if(permutation!=RINHASH_GPU_PERMUTATION_SHARED&&permutation!=RINHASH_GPU_PERMUTATION_SHUFFLE16)return RINHASH_INVALID_ARGUMENT;
+    if(permutation==RINHASH_GPU_PERMUTATION_SHUFFLE16&&width!=16)return RINHASH_INVALID_ARGUMENT;
     if(width!=1&&width!=4&&width!=8&&width!=16&&width!=32)return RINHASH_INVALID_ARGUMENT;
     if(!threads_per_block)threads_per_block=32;
     if(threads_per_block!=32&&threads_per_block!=64&&threads_per_block!=128&&threads_per_block!=256)return RINHASH_INVALID_ARGUMENT;
@@ -111,7 +116,7 @@ rinhash_status rinhash_gpu_session_create_variant(rinhash_backend b,uint32_t ind
     p->max_batch=max_batch;
     p->staged=malloc(max_batch*32);
     if(!p->staged){free(p);return RINHASH_OUT_OF_MEMORY;}
-    s=rh_cuda_session_create(index,max_batch,tile_limit,threads_per_block,width,&p->state);
+    s=rh_cuda_session_create(index,max_batch,tile_limit,threads_per_block,width,permutation,&p->state);
     if(s!=RINHASH_OK){free(p->staged);free(p);return s;}
     *out=p;return RINHASH_OK;
 #endif

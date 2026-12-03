@@ -63,3 +63,12 @@ memory carveout is requested. Existing constructors and one-shot defaults
 remain width 1. The existing resource struct is ABI-unchanged; static
 shared bytes exclude dynamic shared bytes, which can be derived from
 block size and width. Provider integration is not yet device-validated.
+
+The experimental create_kernel constructor selects SHARED (existing
+width variants, including scalar width 1) or SHUFFLE16 (width 16 only).
+SHUFFLE16 uses no dynamic permutation shared memory. Both run the same
+consensus parameters and allocate identical global scratch per hash.
+All older constructors and resource structure layouts remain unchanged.
+Resource queries refer to the selected kernel; normal/profile launches
+use identical geometry. Unsupported combinations are rejected, not silently
+substituted. Provider integration awaits real-device validation.

@@ -21,7 +21,7 @@ rinhash_status rh_gpu_execute(const rh_gpu_provider *provider,uint32_t index,
     const uint8_t *inputs,size_t input_bytes,size_t count,uint8_t *outputs,size_t output_bytes);
 #ifdef RINHASH_HAVE_CUDA
 extern const rh_gpu_provider rh_cuda_provider;
-rinhash_status rh_cuda_session_create(uint32_t index,size_t max_batch,size_t tile_limit,uint32_t threads_per_block,uint32_t width,void **out);
+rinhash_status rh_cuda_session_create(uint32_t index,size_t max_batch,size_t tile_limit,uint32_t threads_per_block,uint32_t width,rinhash_gpu_permutation permutation,void **out);
 rinhash_status rh_cuda_session_compute(void *state,const uint8_t *input,size_t count,uint8_t *staged);
 rinhash_status rh_cuda_session_get_info(void *state,rinhash_gpu_session_info *out);
 rinhash_status rh_cuda_session_compute_profiled(void *state,const uint8_t *input,size_t count,uint8_t *staged,rinhash_gpu_profile *profile);
