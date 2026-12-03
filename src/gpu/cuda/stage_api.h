@@ -13,6 +13,8 @@ rinhash_status rh_cuda_blake3_test_batch(const uint8_t *input,size_t count,uint8
 rinhash_status rh_cuda_blake2b_test_batch(const uint8_t *input,size_t count,size_t input_len,size_t output_len,int hprime,uint8_t *out);
 /* Fixed 32-byte input/output, up to 4096 records; tiled scratch. */
 rinhash_status rh_cuda_argon2d_test_batch(const uint8_t *input,size_t count,uint8_t *out);
+/* Fixed 32-byte SHA3 input/output, up to 65536 records. */
+rinhash_status rh_cuda_sha3_test_batch(const uint8_t *input,size_t count,uint8_t *out);
 int rh_cuda_stage_test_available(void);
 #ifdef __cplusplus
 }

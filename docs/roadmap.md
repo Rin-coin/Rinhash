@@ -42,7 +42,7 @@
 - [x] CUDA fixed-length BLAKE3 device primitive and stage-only differential test target (compilation and device execution pending)
 - [x] CUDA BLAKE2b/H-prime device primitives and bounded stage differential tests (compilation and device execution pending)
 - [x] CUDA fixed-parameter Argon2d device stage, bounded scratch tiling and differential test (compilation and device execution pending)
-- [ ] CUDA SHA3 device stage
+- [x] CUDA fixed-length SHA3-256 / Keccak-f[1600] device stage and differential test (compilation and device execution pending)
 - [ ] CUDA provider, real device execution and cross-backend consensus verification
 - [ ] GPU memory tiling, multi-device scheduling and asynchronous execution
 - [ ] CPU parallel performance and cross-platform runtime validation
