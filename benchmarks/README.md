@@ -261,3 +261,15 @@ measured attribution. CTest 29 passed, 9 skipped, zero failures (4.29 s),
 23 eligible provider geometries matched 771 legacy vectors both ways.
 New shuffle16_v2 and swizzle16 experiments are stage-only; no speed
 claims until integrated and measured. Clock skew warnings persist.
+
+## Second-generation variants
+User-reported all eight Argon2d stages passed 771 inputs and tails; 29 CTest
+passed, 9 skipped, zero failed (4.79 s); verbose stage 0.58 s.
+Session/profile PERM now accepts shared, shuffle, shuffle_v2, swizzle.
+Full tune covers up to 292 candidates; tune16 covers 176 (four width-16
+variants, eleven tiles, four blocks). All results checked against CPU.
+No default change. Integrated build and device validation pending.
+
+    ./build-cuda/rinhash_bench cuda 65536 10 1 0 session 32768 128 16 shuffle_v2
+    ./build-cuda/rinhash_bench cuda 65536 10 1 0 session 32768 128 16 swizzle
+    ./build-cuda/rinhash_bench cuda 65536 3 1 0 tune16

@@ -368,3 +368,9 @@ CUDA-only CTest total 1.64 s. These are user-supplied execution results, not ind
 - [x] Add shuffle16_v2 role-owned G updates (one lane performs each logical update, all lanes shuffle), and shared16 XOR-swizzled temporary permutation layout. Preserve original variants; stage-only CPU differential/tail tests added. Build/device validation pending.
 - [ ] Verify both variants, integrate opt-in provider selection and measure; profile shared-bank conflicts before claiming improvement. Shuffle V2 exchanges more values and may be slower despite reduced logical arithmetic.
 - [ ] Optimize leader-only BLAKE2b/H-prime and global-memory traffic; maintain consensus vectors.
+
+### Second-generation provider integration
+- [x] User-reported stage validation: all eight variants matched 771 inputs and tails; 29 passed, 9 skipped, zero failed (4.79 s), verbose Argon2d 0.58 s. Clock skew warnings remain.
+- [x] Integrate SHUFFLE16_V2 and SWIZZLE16 with explicit API, normal/profile paths, resource diagnostics and legacy vectors; full tune 292 candidates, focused tune16 176 candidates (source only).
+- [ ] Device validation, performance comparison and Compute Sanitizer.
+- [ ] Optimize leader-only BLAKE2b/H-prime and local arrays.

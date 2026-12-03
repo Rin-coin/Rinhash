@@ -25,6 +25,7 @@ static double now(void){
 #endif
 }
 static const char *names[]={"auto","scalar","sse2","avx2","avx512","neon","cuda","hip","opencl","vulkan","metal"};
+static const char *perms[]={"shared","shuffle","shuffle_v2","swizzle"};
 static int parse(const char *s,size_t max,size_t *out){
     if(!s||!*s)return 0;
     for(const char *p=s;*p;p++)if(*p<'0'||*p>'9')return 0;
@@ -45,18 +46,24 @@ static rinhash_status run(rinhash_backend b,unsigned workers,uint32_t device,con
 }
 int main(int argc,char **argv){
     if(argc<2||argc>11){
-        fprintf(stderr,"Usage: %s BACKEND [BATCH=4096] [ROUNDS=5] [WORKERS=1] [DEVICE=0] [MODE=oneshot|session|profile|tune] [TILE=0] [BLOCK=0] [WIDTH=1] [PERM=shared|shuffle]\n",argv[0]);return 2;
+        fprintf(stderr,"Usage: %s BACKEND [BATCH=4096] [ROUNDS=5] [WORKERS=1] [DEVICE=0] [MODE=oneshot|session|profile|tune|tune16] [TILE=0] [BLOCK=0] [WIDTH=1] [PERM=shared|shuffle|shuffle_v2|swizzle]\n",argv[0]);return 2;
     }
     int b=-1;for(unsigned i=0;i<sizeof names/sizeof names[0];i++)if(!strcmp(argv[1],names[i]))b=(int)i;
     size_t n=4096,rounds=5,workers=1,device=0,tile=0,block=0,width=1;
-    int shuffle=argc>10&&!strcmp(argv[10],"shuffle");
-    int tuning=argc>6&&!strcmp(argv[6],"tune");
+    int selected_perm=0;
+    if(argc>10){
+        selected_perm=-1;
+        for(unsigned i=0;i<sizeof perms/sizeof perms[0];i++)if(!strcmp(argv[10],perms[i]))selected_perm=(int)i;
+    }
+    int shuffle=selected_perm==1||selected_perm==2;
+    int focus16=argc>6&&!strcmp(argv[6],"tune16");
+    int tuning=focus16||(argc>6&&!strcmp(argv[6],"tune"));
     int profiling=argc>6&&!strcmp(argv[6],"profile");
     int persistent=tuning||profiling||(argc>6&&!strcmp(argv[6],"session"));
     if(b<0||(argc>2&&!parse(argv[2],1048576,&n))||(argc>3&&!parse(argv[3],1000,&rounds))||
        (argc>4&&!parse(argv[4],256,&workers))||(argc>5&&!parse(argv[5],UINT32_MAX,&device))||
        (argc>6&&!persistent&&strcmp(argv[6],"oneshot"))||(argc>7&&!parse(argv[7],65536,&tile))||
-       (argc>8&&!parse(argv[8],256,&block))||(block&&block!=32&&block!=64&&block!=128&&block!=256)||(argc>9&&!parse(argv[9],32,&width))||(width!=1&&width!=4&&width!=8&&width!=16&&width!=32)||(argc>10&&!shuffle&&strcmp(argv[10],"shared"))||(shuffle&&width!=16)||(tuning&&(tile||block||argc>9||rounds<3||rounds>20||n>65536))||
+       (argc>8&&!parse(argv[8],256,&block))||(block&&block!=32&&block!=64&&block!=128&&block!=256)||(argc>9&&!parse(argv[9],32,&width))||(width!=1&&width!=4&&width!=8&&width!=16&&width!=32)||(selected_perm<0)||(selected_perm!=0&&width!=16)||(tuning&&(tile||block||argc>9||rounds<3||rounds>20||n>65536))||
        (persistent&&b!=RINHASH_BACKEND_CUDA)||(!persistent&&(tile||block||width!=1||argc>10))||!n||!rounds||!workers||(b>=RINHASH_BACKEND_CUDA&&workers!=1)||(b<RINHASH_BACKEND_CUDA&&device)){
         fputs("Invalid benchmark arguments\n",stderr);return 2;
     }
@@ -75,7 +82,7 @@ int main(int argc,char **argv){
         fputs("CPU reference failed\n",stderr);goto done;
     }
     if(tuning){
-        /* Bound search to 204 candidates. Measure identical full requests;
+        /* Bound search to 292 candidates. Measure identical full requests;
          * verify warmup and every timed digest against the scalar reference.
          * Fail closed on unexpected device/cleanup errors or mismatch. */
         const size_t tiles[]={2048,4096,6144,7168,8192,12288,16384,24576,32768,49152,65536};
@@ -84,16 +91,17 @@ int main(int argc,char **argv){
         uint64_t best_tile=0;
         uint32_t best_block=0,best_width=0;
         rinhash_gpu_permutation best_perm=RINHASH_GPU_PERMUTATION_SHARED;
-        const uint32_t widths[]={1,4,8,16,32,16};
+        const uint32_t widths[]={1,4,8,16,32,16,16,16};
         for(size_t w=0;w<sizeof widths/sizeof widths[0];w++){
-        rinhash_gpu_permutation perm=w==5?RINHASH_GPU_PERMUTATION_SHUFFLE16:RINHASH_GPU_PERMUTATION_SHARED;
+        if(focus16&&widths[w]!=16)continue;
+        rinhash_gpu_permutation perm=w<5?RINHASH_GPU_PERMUTATION_SHARED:(rinhash_gpu_permutation)(w-4);
         size_t tile_count=widths[w]>=16?sizeof tiles/sizeof tiles[0]:6;
         for(size_t t=0;t<tile_count;t++){
             if(t&&tiles[t-1]>=n)break;
             for(size_t j=0;j<sizeof blocks/sizeof blocks[0];j++){
                 rinhash_status st=rinhash_gpu_session_create_kernel((rinhash_backend)b,(uint32_t)device,n,tiles[t],blocks[j],widths[w],perm,&session);
                 if(st==RINHASH_UNSUPPORTED_BACKEND||st==RINHASH_OUT_OF_MEMORY){
-                    printf("candidate tile=%zu block=%u width=%u permutation=%s skipped_status=%d\n",tiles[t],blocks[j],widths[w],perm?"shuffle":"shared",(int)st);continue;
+                    printf("candidate tile=%zu block=%u width=%u permutation=%s skipped_status=%d\n",tiles[t],blocks[j],widths[w],perms[perm],(int)st);continue;
                 }
                 if(st!=RINHASH_OK){fprintf(stderr,"Candidate setup failed: %d\n",(int)st);goto done;}
                 if(rinhash_gpu_session_get_info(session,&resources)!=RINHASH_OK)goto done;
@@ -112,7 +120,7 @@ int main(int argc,char **argv){
                 qsort(samples,rounds,sizeof *samples,cmp);
                 double med=rounds%2?samples[rounds/2]:(samples[rounds/2-1]+samples[rounds/2])/2;
                 double rate=n/med;
-                printf("candidate requested_tile=%zu actual_tile=%" PRIu64 " block=%u width=%u permutation=%s median_Hs=%.3f\n",tiles[t],resources.tile_capacity,blocks[j],widths[w],perm?"shuffle":"shared",rate);
+                printf("candidate requested_tile=%zu actual_tile=%" PRIu64 " block=%u width=%u permutation=%s median_Hs=%.3f\n",tiles[t],resources.tile_capacity,blocks[j],widths[w],perms[perm],rate);
                 fflush(stdout);
                 st=rinhash_gpu_session_destroy(session);session=NULL;
                 if(st!=RINHASH_OK)goto done;
@@ -121,12 +129,12 @@ int main(int argc,char **argv){
         }
         }
         if(!best){fputs("No verified tuning candidate\n",stderr);goto done;}
-        printf("recommended_tile=%" PRIu64 " recommended_block=%u recommended_width=%u recommended_permutation=%s median_hashes_per_second=%.3f\n",best_tile,best_block,best_width,best_perm?"shuffle":"shared",best);
+        printf("recommended_tile=%" PRIu64 " recommended_block=%u recommended_width=%u recommended_permutation=%s median_hashes_per_second=%.3f\n",best_tile,best_block,best_width,perms[best_perm],best);
         rc=0;goto done;
     }
     if(persistent){
         double a=now();
-        rinhash_status st=rinhash_gpu_session_create_kernel((rinhash_backend)b,(uint32_t)device,n,tile,(uint32_t)block,(uint32_t)width,shuffle?RINHASH_GPU_PERMUTATION_SHUFFLE16:RINHASH_GPU_PERMUTATION_SHARED,&session);
+        rinhash_status st=rinhash_gpu_session_create_kernel((rinhash_backend)b,(uint32_t)device,n,tile,(uint32_t)block,(uint32_t)width,(rinhash_gpu_permutation)selected_perm,&session);
         double z=now();
         if(st!=RINHASH_OK||a<0||z<a){fprintf(stderr,"Session setup failed: %d\n",(int)st);goto done;}
         setup=z-a;
@@ -153,7 +161,7 @@ int main(int argc,char **argv){
     printf("backend=%s batch=%zu rounds=%zu workers=%zu device=%zu\n",names[b],n,rounds,workers,device);
     printf("mode=%s requested_tile=%zu setup_ms=%.3f\n",profiling?"profile":persistent?"session":"oneshot",tile,setup*1000);
     if(persistent){
-        printf("width=%zu permutation=%s dynamic_shared_bytes=%zu\n",width,shuffle?"shuffle":"shared",(width==1||shuffle)?0:(size_t)resources.threads_per_block/width*1024);
+        printf("width=%zu permutation=%s dynamic_shared_bytes=%zu\n",width,perms[selected_perm],(width==1||shuffle)?0:(size_t)resources.threads_per_block/width*1024);
         printf("actual_tile=%" PRIu64 " device_buffer_bytes=%" PRIu64 " threads_per_block=%u registers_per_thread=%u local_bytes_per_thread=%" PRIu64 " static_shared_bytes=%" PRIu64 "\n",resources.tile_capacity,resources.device_buffer_bytes,resources.threads_per_block,resources.registers_per_thread,resources.local_bytes_per_thread,resources.static_shared_bytes_per_block);
         printf("sm_count=%u predicted_active_blocks_per_sm=%u max_threads_per_sm=%u\n",resources.multiprocessors,resources.active_blocks_per_sm,resources.max_threads_per_sm);
     }

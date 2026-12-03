@@ -95,8 +95,15 @@ rinhash_status rinhash_gpu_session_create_variant(rinhash_backend b,uint32_t ind
     return rinhash_gpu_session_create_kernel(b,index,max_batch,tile_limit,threads_per_block,width,RINHASH_GPU_PERMUTATION_SHARED,out);
 }
 rinhash_status rinhash_gpu_session_create_kernel(rinhash_backend b,uint32_t index,size_t max_batch,size_t tile_limit,uint32_t threads_per_block,uint32_t width,rinhash_gpu_permutation permutation,rinhash_gpu_session **out){
-    if(permutation!=RINHASH_GPU_PERMUTATION_SHARED&&permutation!=RINHASH_GPU_PERMUTATION_SHUFFLE16)return RINHASH_INVALID_ARGUMENT;
-    if(permutation==RINHASH_GPU_PERMUTATION_SHUFFLE16&&width!=16)return RINHASH_INVALID_ARGUMENT;
+    switch(permutation){
+    case RINHASH_GPU_PERMUTATION_SHARED:break;
+    case RINHASH_GPU_PERMUTATION_SHUFFLE16:
+    case RINHASH_GPU_PERMUTATION_SHUFFLE16_V2:
+    case RINHASH_GPU_PERMUTATION_SWIZZLE16:
+        if(width!=16)return RINHASH_INVALID_ARGUMENT;
+        break;
+    default:return RINHASH_INVALID_ARGUMENT;
+    }
     if(width!=1&&width!=4&&width!=8&&width!=16&&width!=32)return RINHASH_INVALID_ARGUMENT;
     if(!threads_per_block)threads_per_block=32;
     if(threads_per_block!=32&&threads_per_block!=64&&threads_per_block!=128&&threads_per_block!=256)return RINHASH_INVALID_ARGUMENT;

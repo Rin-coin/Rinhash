@@ -72,3 +72,8 @@ All older constructors and resource structure layouts remain unchanged.
 Resource queries refer to the selected kernel; normal/profile launches
 use identical geometry. Unsupported combinations are rejected, not silently
 substituted. Provider integration awaits real-device validation.
+
+SHUFFLE16_V2 (2) and SWIZZLE16 (3) are explicit width-16 variants.
+V2 has zero dynamic permutation shared bytes; swizzle uses the shared
+allocation size. Existing enum values, defaults and struct layouts remain.
+Integrated kernels await device validation. No fallback.

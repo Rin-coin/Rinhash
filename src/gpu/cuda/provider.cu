@@ -42,7 +42,7 @@ static __global__ void pipeline(const uint8_t *input,size_t n,uint8_t *out,rh_cu
 }
 /* Per-group shared permutation block. Leader uses private first/second
  * digests; only the leader dereferences them in coop_hash32. */
-template<unsigned W> static __global__ void pipeline_coop(const uint8_t *input,size_t n,uint8_t *out,rh_cuda::a2::block *scratch){
+template<unsigned W,bool Swizzle=false> static __global__ void pipeline_coop(const uint8_t *input,size_t n,uint8_t *out,rh_cuda::a2::block *scratch){
     extern __shared__ uint64_t work[];
     size_t i=((size_t)blockIdx.x*blockDim.x+threadIdx.x)/W;
     if(i>=n)return;
@@ -50,16 +50,16 @@ template<unsigned W> static __global__ void pipeline_coop(const uint8_t *input,s
     rh_cuda::a2::block *z=reinterpret_cast<rh_cuda::a2::block*>(work)+threadIdx.x/W;
     uint8_t first[32],second[32];
     if(lane==0)rh_cuda::blake3_80(input+i*80,first);
-    rh_cuda::a2::coop_hash32<W>(first,second,scratch+i*64,z);
+    rh_cuda::a2::coop_hash32<W,Swizzle>(first,second,scratch+i*64,z);
     if(lane==0)rh_cuda::s3::hash32(second,out+i*32);
 }
-static __global__ void pipeline_shuffle16(const uint8_t *input,size_t n,uint8_t *out,rh_cuda::a2::block *scratch){
+template<bool V2=false> static __global__ void pipeline_shuffle16(const uint8_t *input,size_t n,uint8_t *out,rh_cuda::a2::block *scratch){
     size_t i=((size_t)blockIdx.x*blockDim.x+threadIdx.x)/16;
     if(i>=n)return;
     unsigned lane=threadIdx.x%16;
     uint8_t first[32],second[32];
     if(lane==0)rh_cuda::blake3_80(input+i*80,first);
-    rh_cuda::a2::shuffle_hash32_16(first,second,scratch+i*64);
+    rh_cuda::a2::shuffle_hash32_16<V2>(first,second,scratch+i*64);
     if(lane==0)rh_cuda::s3::hash32(second,out+i*32);
 }
 static void record(cudaError_t e,rinhash_status &status){
@@ -155,9 +155,15 @@ extern "C" rinhash_status rh_cuda_session_create(uint32_t index,size_t max_batch
     session_state *p=new(std::nothrow) session_state{};
     if(!p)return RINHASH_OUT_OF_MEMORY;
     p->index=index;p->block_threads=block_threads;p->width=width;
-    p->kernel=permutation==RINHASH_GPU_PERMUTATION_SHUFFLE16?reinterpret_cast<const void*>(pipeline_shuffle16):select_kernel(width);
+    switch(permutation){
+    case RINHASH_GPU_PERMUTATION_SHARED:p->kernel=select_kernel(width);break;
+    case RINHASH_GPU_PERMUTATION_SHUFFLE16:p->kernel=width==16?reinterpret_cast<const void*>(pipeline_shuffle16<false>):nullptr;break;
+    case RINHASH_GPU_PERMUTATION_SHUFFLE16_V2:p->kernel=width==16?reinterpret_cast<const void*>(pipeline_shuffle16<true>):nullptr;break;
+    case RINHASH_GPU_PERMUTATION_SWIZZLE16:p->kernel=width==16?reinterpret_cast<const void*>(pipeline_coop<16,true>):nullptr;break;
+    default:break;
+    }
     if(!p->kernel){delete p;return RINHASH_INVALID_ARGUMENT;}
-    p->shared_bytes=(width==1||permutation==RINHASH_GPU_PERMUTATION_SHUFFLE16)?0:(block_threads/width)*sizeof(rh_cuda::a2::block);
+    p->shared_bytes=(width==1||permutation==RINHASH_GPU_PERMUTATION_SHUFFLE16||permutation==RINHASH_GPU_PERMUTATION_SHUFFLE16_V2)?0:(block_threads/width)*sizeof(rh_cuda::a2::block);
     int previous=0;
     cudaError_t e=cudaGetDevice(&previous);
     if(e!=cudaSuccess){delete p;return translate(e);}
