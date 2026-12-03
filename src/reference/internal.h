@@ -22,6 +22,9 @@ void rh_argon_permute2_avx512(uint64_t a[16],uint64_t b[16]);
 #endif
 int rh_argon2d_native_with_permute2(const uint8_t input[32],uint8_t out[32],rh_argon_permute2_fn pair);
 void rh_argon_permute_scalar(uint64_t v[16]);
+#ifdef RINHASH_HAVE_NEON
+void rh_argon_permute_neon(uint64_t v[16]);
+#endif
 #ifdef RINHASH_HAVE_SSE2
 void rh_argon_permute_sse2(uint64_t v[16]);
 #endif

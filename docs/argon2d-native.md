@@ -25,3 +25,7 @@ The AVX2 implementation computes the four G operations in each half-round using 
 ## AVX-512F paired permutations
 
 Two independent row permutations, then two independent column permutations, are packed into eight 64-bit lanes. Each half-round computes eight G operations; permutations stay within each four-lane group. Row/column dependencies and Argon2d reference indexing are unchanged. Enable RINHASH_USE_NATIVE_ARGON2D and RINHASH_USE_ARGON2D_AVX512 to opt in; available AVX-512F takes precedence over enabled AVX2 and SSE2, otherwise scalar. Only existing AVX-512F compiler configurations are used. The differential test covers 4096 pairs (8192 permutations) and 771 full stages against scalar and libargon2. Execution, instruction audit and performance measurement are pending.
+
+## AArch64 NEON permutation
+
+Two independent 64-bit G operations are packed into a 128-bit vector. Unsigned narrowing extracts the low 32 bits of each input word before widening multiplication; additions and rotations retain 64-bit modular semantics. The row/column schedule and scratch management are unchanged. Enable RINHASH_USE_NATIVE_ARGON2D=ON and RINHASH_USE_ARGON2D_NEON=ON to select it on supported AArch64 builds. The scalar path remains the fallback. ARM32 and MSVC ARM64 are not enabled. The differential suite checks 4096 permutations and 771 complete Argon2d stages against scalar and libargon2, skipping unsupported hosts. Execution and throughput measurements remain pending.

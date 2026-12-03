@@ -123,5 +123,9 @@ int rh_argon2d_native(const uint8_t input[32],uint8_t out[32]) {
     if(rinhash_cpu_features() & RINHASH_CPU_FEATURE_SSE2)
         return rh_argon2d_native_with_permute(input,out,rh_argon_permute_sse2);
 #endif
+#if defined(RINHASH_HAVE_NEON) && defined(RINHASH_USE_ARGON2D_NEON)
+    if(rinhash_cpu_features() & RINHASH_CPU_FEATURE_NEON)
+        return rh_argon2d_native_with_permute(input,out,rh_argon_permute_neon);
+#endif
     return rh_argon2d_native_with_permute(input,out,rh_argon_permute_scalar);
 }

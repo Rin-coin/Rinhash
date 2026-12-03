@@ -18,7 +18,9 @@
 - [x] Experimental SSE2 BlaMka permutation, native-stage opt-in and differential tests (execution pending)
 - [x] Experimental AVX2 four-way BlaMka permutation and differential tests (execution pending)
 - [x] Experimental paired AVX-512F Argon2d permutation and differential tests (execution pending)
-- [ ] NEON Argon2d permutations; SHA3 native/SIMD stages; ARM32 and MSVC ARM64 NEON build support
+- [x] Experimental AArch64 NEON two-way BlaMka permutation and differential tests (execution pending)
+- [ ] Unify native Argon2d stage selection with explicit CPU backend and validate all configurations;
+- [ ] SHA3 native/SIMD stages; ARM32 and MSVC ARM64 NEON build support
 - [ ] CUDA, HIP, OpenCL, Vulkan and Metal backends
 - [x] Common batch ABI, scalar dispatch and capacity/overflow/error handling (executed Linux x86_64 2026-12-03)
 - [x] Optional OpenMP CPU batch dispatch and explicit worker limit (executed Linux x86_64 2026-12-03, both OpenMP-on and OpenMP-off builds)
