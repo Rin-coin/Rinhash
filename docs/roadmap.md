@@ -5,7 +5,8 @@
 - [x] Generate, independently review and commit known-answer vectors; execute compatibility suite (2026-12-03 — see Progress log)
 - [ ] Build/test on Linux, Windows, macOS and ARM (Linux done 2026-12-03; Windows, macOS and ARM still pending)
 - [ ] Audit dependency licenses and pin immutable versions
-- [ ] SSE2, AVX2, AVX-512 and NEON native backends and dispatch
+- [x] CPU/OS capability detection and preferred-backend query (tests written; execution pending)
+- [ ] SSE2, AVX2, AVX-512 and NEON native backends and integration into execution dispatch
 - [ ] CUDA, HIP, OpenCL, Vulkan and Metal backends
 - [x] Common batch ABI, scalar dispatch and capacity/overflow/error handling (new tests written; execution pending)
 - [x] Optional OpenMP CPU batch dispatch and explicit worker limit (tests written; execution pending)

@@ -9,3 +9,7 @@ The existing single-hash ABI and v1 digest algorithm are unchanged. Device selec
 ## Parallel CPU batches
 
 rinhash_compute_batch_parallel accepts an explicit worker limit from 1 to 256. OpenMP is optional and detected at build time; set RINHASH_ENABLE_OPENMP=OFF for a serial-only build. Query rinhash_cpu_parallel_available before requesting multiple workers. Unsupported parallel requests fail without modifying output. The runtime can schedule fewer threads than requested. Each worker hashes separate records and writes disjoint staging regions; output is published only after all workers succeed. No global thread settings are changed. No SIMD or GPU acceleration is claimed. The OpenMP runtime controls worker creation; the API cannot recover from runtime process termination on resource exhaustion. Each worker requires its own cryptographic workspace.
+
+## CPU capabilities
+
+rinhash_cpu_features reports CPU/OS usable instruction sets, not implemented backends. x86 AVX2 and AVX-512F require CPUID and OSXSAVE/XCR0 support. AVX-512F alone is not sufficient for kernels requiring other AVX-512 extensions; those must add their own checks. ARM32 detection is conservative on unsupported platforms; AArch64 assumes its supported user-space ABI. rinhash_cpu_preferred_backend currently returns scalar because no native SIMD backend is implemented. Batch execution is unchanged; future kernels must implement actual dispatch before advertising availability. 

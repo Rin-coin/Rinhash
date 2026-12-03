@@ -10,7 +10,7 @@ FetchContent_GetProperties(blake3)
 if(NOT blake3_POPULATED)
   FetchContent_Populate(blake3)
 endif()
-add_library(rinhash STATIC src/reference/rinhash.c src/reference/batch.c src/cpu/scalar/scalar.c
+add_library(rinhash STATIC src/reference/rinhash.c src/reference/batch.c src/cpu/scalar/scalar.c src/cpu/features.c
   src/blake3/blake3_stage.c src/argon2d/argon2d_stage.c src/sha3/sha3_stage.c
   ${blake3_SOURCE_DIR}/c/blake3.c ${blake3_SOURCE_DIR}/c/blake3_dispatch.c
   ${blake3_SOURCE_DIR}/c/blake3_portable.c)
@@ -54,4 +54,10 @@ if(BUILD_TESTING)
   add_executable(rinhash_parallel_test tests/cross_backend/parallel_test.c)
   target_link_libraries(rinhash_parallel_test PRIVATE rinhash)
   add_test(NAME rinhash_parallel COMMAND rinhash_parallel_test)
+endif()
+
+if(BUILD_TESTING)
+  add_executable(rinhash_features_test tests/cross_backend/features_test.c)
+  target_link_libraries(rinhash_features_test PRIVATE rinhash)
+  add_test(NAME rinhash_features COMMAND rinhash_features_test)
 endif()

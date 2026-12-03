@@ -26,6 +26,14 @@ typedef enum {
 } rinhash_backend;
 /* Returns 1 only for an implemented, usable backend. AUTO selects scalar today. */
 int rinhash_backend_available(rinhash_backend backend);
+/* CPU/OS capability flags, independent of compiled backend availability. */
+#define RINHASH_CPU_FEATURE_SSE2 UINT32_C(1)
+#define RINHASH_CPU_FEATURE_AVX2 UINT32_C(2)
+#define RINHASH_CPU_FEATURE_AVX512F UINT32_C(4)
+#define RINHASH_CPU_FEATURE_NEON UINT32_C(8)
+uint32_t rinhash_cpu_features(void);
+/* Resolves AUTO to an available backend; currently scalar. */
+rinhash_backend rinhash_cpu_preferred_backend(void);
 /* Packed 80-byte inputs and 32-byte outputs. Buffers must not overlap.
  * Capacity arguments are bytes. Count zero accepts NULL buffers.
  * Output is unchanged on all errors, including unsupported backend. */
