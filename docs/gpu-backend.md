@@ -10,3 +10,5 @@ No GPU provider is registered by this commit. The synthetic test provider exerci
 
 ## CUDA stage implementation
 The fixed 80-byte BLAKE3 device primitive and stage-only test launcher are implemented under src/gpu/cuda. RINHASH_ENABLE_CUDA_STAGES is opt-in and does not make the public CUDA provider available. One thread computes one input; launch tails are guarded. The test suite includes 4096 CPU/GPU comparisons and optional upstream-oracle comparisons. CUDA compilation and device execution are pending.
+
+CUDA BLAKE2b and H-prime device primitives are now available for the upcoming Argon2d kernel. The device-only helpers share no CPU provider dependency. Their bounded stage-only launcher and CPU differential test are included in RINHASH_ENABLE_CUDA_STAGES. No public CUDA provider is registered yet.
