@@ -57,13 +57,6 @@ rinhash_status rh_avx512_group(const uint8_t *input,size_t count,uint8_t *out) {
     for(size_t j=0;j<count;j++) {
         if(!rh_argon2d_for_backend(RINHASH_BACKEND_CPU_AVX512,first[j],second+j*32)) return RINHASH_CRYPTO_ERROR;
     }
-#if defined(RINHASH_USE_NATIVE_SHA3) && defined(RINHASH_USE_SHA3_AVX512)
-    for(size_t j=0;j<count;j+=8) {
-        size_t n=count-j<8?count-j:8;
-        if(!rh_sha3_avx512_group(second+j*32,n,out+j*32)) return RINHASH_CRYPTO_ERROR;
-    }
-#else
-    for(size_t j=0;j<count;j++) if(!rh_sha3(second+j*32,out+j*32)) return RINHASH_CRYPTO_ERROR;
-#endif
+    if(!rh_sha3_group_for_backend(RINHASH_BACKEND_CPU_AVX512,second,count,out))return RINHASH_CRYPTO_ERROR;
     return RINHASH_OK;
 }

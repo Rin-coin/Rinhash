@@ -26,7 +26,8 @@
 - [x] Four-lane AVX2 SHA3-256 and eight-record batch integration (tests written; execution pending)
 - [x] Eight-lane AVX-512F SHA3-256 and sixteen-record batch integration (tests written; execution pending)
 - [x] Two-lane AArch64 NEON SHA3-256 and four-record batch integration (tests written; execution pending)
-- [ ] Consolidate SHA3 grouped dispatch and validate all native SHA3 paths, including full legacy vectors
+- [x] Consolidate SHA3 grouped dispatch and selection tests (implementation complete; execution pending)
+- [ ] Validate all native SHA3 paths, including full legacy vectors and performance
 - [ ] ARM32 and MSVC ARM64 NEON build support
 - [ ] CUDA, HIP, OpenCL, Vulkan and Metal backends
 - [x] Common batch ABI, scalar dispatch and capacity/overflow/error handling (executed Linux x86_64 2026-12-03)

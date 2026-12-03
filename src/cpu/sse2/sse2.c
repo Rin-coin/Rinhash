@@ -64,10 +64,6 @@ rinhash_status rh_sse2_group(const uint8_t *input,size_t count,uint8_t *out) {
     if(!input||!out||count==0||count>2)return RINHASH_INVALID_ARGUMENT;
     uint8_t second[64];
     for(size_t i=0;i<count;i++)if(!first_two_stages(input+80*i,second+32*i))return RINHASH_CRYPTO_ERROR;
-#if defined(RINHASH_USE_NATIVE_SHA3) && defined(RINHASH_USE_SHA3_SSE2)
-    if(!rh_sha3_sse2_group(second,count,out))return RINHASH_CRYPTO_ERROR;
-#else
-    for(size_t i=0;i<count;i++)if(!rh_sha3(second+32*i,out+32*i))return RINHASH_CRYPTO_ERROR;
-#endif
+    if(!rh_sha3_group_for_backend(RINHASH_BACKEND_CPU_SSE2,second,count,out))return RINHASH_CRYPTO_ERROR;
     return RINHASH_OK;
 }
