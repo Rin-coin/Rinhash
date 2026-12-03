@@ -49,6 +49,9 @@ int rh_sha3_avx2_group(const uint8_t *input,size_t count,uint8_t *out);
 #ifdef RINHASH_HAVE_AVX512
 int rh_sha3_avx512_group(const uint8_t *input,size_t count,uint8_t *out);
 #endif
+#ifdef RINHASH_HAVE_NEON
+int rh_sha3_neon_group(const uint8_t *input,size_t count,uint8_t *out);
+#endif
 int rh_sha3_native(const uint8_t input[32],uint8_t out[32]);
 int rh_sha3_oracle(const uint8_t input[32],uint8_t out[32]);
 int rh_sha3(const uint8_t input[32], uint8_t out[32]);
