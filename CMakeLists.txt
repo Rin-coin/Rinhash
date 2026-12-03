@@ -11,7 +11,7 @@ if(NOT blake3_POPULATED)
   FetchContent_Populate(blake3)
 endif()
 add_library(rinhash STATIC src/reference/rinhash.c src/reference/batch.c src/cpu/scalar/scalar.c src/cpu/features.c
-  src/blake3/blake3_stage.c src/argon2d/argon2d_stage.c src/sha3/sha3_stage.c
+  src/blake3/blake3_stage.c src/argon2d/argon2d_stage.c src/argon2d/blake2b.c src/sha3/sha3_stage.c
   ${blake3_SOURCE_DIR}/c/blake3.c ${blake3_SOURCE_DIR}/c/blake3_dispatch.c
   ${blake3_SOURCE_DIR}/c/blake3_portable.c)
 target_compile_features(rinhash PUBLIC c_std_11)
@@ -146,4 +146,11 @@ if(BUILD_TESTING)
   target_include_directories(rinhash_workspace_test PRIVATE src/reference)
   target_link_libraries(rinhash_workspace_test PRIVATE rinhash)
   add_test(NAME rinhash_workspace COMMAND rinhash_workspace_test)
+endif()
+
+if(BUILD_TESTING)
+  add_executable(rinhash_blake2b_test tests/consensus_vectors/blake2b_test.c)
+  target_include_directories(rinhash_blake2b_test PRIVATE src/reference)
+  target_link_libraries(rinhash_blake2b_test PRIVATE rinhash)
+  add_test(NAME rinhash_blake2b COMMAND rinhash_blake2b_test)
 endif()

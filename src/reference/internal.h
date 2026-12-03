@@ -1,6 +1,8 @@
 #ifndef RINHASH_INTERNAL_H
 #define RINHASH_INTERNAL_H
 #include "rinhash.h"
+int rh_blake2b(const uint8_t *input,size_t len,uint8_t *out,size_t n);
+int rh_argon_hprime(const uint8_t *input,size_t len,uint8_t *out,size_t n);
 void rh_blake3(const uint8_t *input, size_t len, uint8_t out[32]);
 typedef struct rh_argon_workspace {
     uint8_t *memory;
