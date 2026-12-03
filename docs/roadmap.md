@@ -19,7 +19,8 @@
 - [x] Experimental AVX2 four-way BlaMka permutation and differential tests (executed Linux x86_64 2026-12-03: 4096 permutations and 771 Argon2d stage comparisons passed)
 - [x] Experimental paired AVX-512F Argon2d permutation and differential tests (executed Linux x86_64 2026-12-03: 8192 permutations (4096 pairs) and 771 Argon2d stage comparisons passed)
 - [x] Experimental AArch64 NEON two-way BlaMka permutation and differential tests (NOT executed: x86_64 host, test skipped with return code 77, no AArch64 cross compiler present)
-- [ ] Unify native Argon2d stage selection with explicit CPU backend and validate all configurations (all current configurations validated Linux x86_64 2026-12-03; unification itself NOT done — the BLAKE3 batch backend is selected per call via the public `rinhash_backend` enum in batch.c, while the native Argon2d permutation is selected at compile time inside native.c via the RINHASH_USE_ARGON2D_* opt-in defines, and the batch kernels invoke the Argon2d stage internally, so unifying means threading the per-call backend through `rh_argon2d()` into every batch kernel — a cross-cutting refactor, not a single selector change; see Progress log)
+- [x] Unify native Argon2d stage selection with explicit CPU backend (implementation and dispatch tests added; new execution pending)
+- [ ] Revalidate native-enabled builds after unified dispatch, including ARM and backend-specific performance
 - [ ] SHA3 native/SIMD stages; ARM32 and MSVC ARM64 NEON build support
 - [ ] CUDA, HIP, OpenCL, Vulkan and Metal backends
 - [x] Common batch ABI, scalar dispatch and capacity/overflow/error handling (executed Linux x86_64 2026-12-03)

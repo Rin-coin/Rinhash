@@ -65,10 +65,15 @@ int rh_argon2d_oracle(const uint8_t input[32], uint8_t out[32]) {
     return result==ARGON2_OK;
 }
 
-int rh_argon2d(const uint8_t input[32],uint8_t out[32]) {
+int rh_argon2d_for_backend(rinhash_backend backend,const uint8_t input[32],uint8_t out[32]) {
 #ifdef RINHASH_USE_NATIVE_ARGON2D
-    return rh_argon2d_native(input,out);
+    return rh_argon2d_native_for_backend(backend,input,out);
 #else
+    (void)backend;
     return rh_argon2d_oracle(input,out);
 #endif
+}
+
+int rh_argon2d(const uint8_t input[32],uint8_t out[32]) {
+    return rh_argon2d_for_backend(RINHASH_BACKEND_CPU_SCALAR,input,out);
 }

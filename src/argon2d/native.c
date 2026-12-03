@@ -110,22 +110,56 @@ int rh_argon2d_native_with_permute(const uint8_t input[32],uint8_t out[32],rh_ar
 int rh_argon2d_native_with_permute2(const uint8_t input[32],uint8_t out[32],rh_argon_permute2_fn pair) {
     return native_impl(input,out,NULL,pair);
 }
-int rh_argon2d_native(const uint8_t input[32],uint8_t out[32]) {
+rinhash_backend rh_argon2d_native_backend(rinhash_backend requested) {
+    if(requested==RINHASH_BACKEND_AUTO) requested=rinhash_cpu_preferred_backend();
+    /* Explicit requests never select another SIMD ISA. */
+    switch(requested) {
 #if defined(RINHASH_HAVE_AVX512) && defined(RINHASH_USE_ARGON2D_AVX512)
-    if(rinhash_cpu_features() & RINHASH_CPU_FEATURE_AVX512F)
-        return rh_argon2d_native_with_permute2(input,out,rh_argon_permute2_avx512);
+    case RINHASH_BACKEND_CPU_AVX512:
+        if(rinhash_backend_available(requested)) return requested;
+        break;
 #endif
 #if defined(RINHASH_HAVE_AVX2) && defined(RINHASH_USE_ARGON2D_AVX2)
-    if(rinhash_cpu_features() & RINHASH_CPU_FEATURE_AVX2)
-        return rh_argon2d_native_with_permute(input,out,rh_argon_permute_avx2);
+    case RINHASH_BACKEND_CPU_AVX2:
+        if(rinhash_backend_available(requested)) return requested;
+        break;
 #endif
 #if defined(RINHASH_HAVE_SSE2) && defined(RINHASH_USE_ARGON2D_SSE2)
-    if(rinhash_cpu_features() & RINHASH_CPU_FEATURE_SSE2)
-        return rh_argon2d_native_with_permute(input,out,rh_argon_permute_sse2);
+    case RINHASH_BACKEND_CPU_SSE2:
+        if(rinhash_backend_available(requested)) return requested;
+        break;
 #endif
 #if defined(RINHASH_HAVE_NEON) && defined(RINHASH_USE_ARGON2D_NEON)
-    if(rinhash_cpu_features() & RINHASH_CPU_FEATURE_NEON)
+    case RINHASH_BACKEND_CPU_NEON:
+        if(rinhash_backend_available(requested)) return requested;
+        break;
+#endif
+    default: break;
+    }
+    return RINHASH_BACKEND_CPU_SCALAR;
+}
+int rh_argon2d_native_for_backend(rinhash_backend backend,const uint8_t input[32],uint8_t out[32]) {
+    switch(rh_argon2d_native_backend(backend)) {
+#ifdef RINHASH_HAVE_AVX512
+    case RINHASH_BACKEND_CPU_AVX512:
+        return rh_argon2d_native_with_permute2(input,out,rh_argon_permute2_avx512);
+#endif
+#ifdef RINHASH_HAVE_AVX2
+    case RINHASH_BACKEND_CPU_AVX2:
+        return rh_argon2d_native_with_permute(input,out,rh_argon_permute_avx2);
+#endif
+#ifdef RINHASH_HAVE_SSE2
+    case RINHASH_BACKEND_CPU_SSE2:
+        return rh_argon2d_native_with_permute(input,out,rh_argon_permute_sse2);
+#endif
+#ifdef RINHASH_HAVE_NEON
+    case RINHASH_BACKEND_CPU_NEON:
         return rh_argon2d_native_with_permute(input,out,rh_argon_permute_neon);
 #endif
-    return rh_argon2d_native_with_permute(input,out,rh_argon_permute_scalar);
+    default:
+        return rh_argon2d_native_with_permute(input,out,rh_argon_permute_scalar);
+    }
+}
+int rh_argon2d_native(const uint8_t input[32],uint8_t out[32]) {
+    return rh_argon2d_native_for_backend(RINHASH_BACKEND_CPU_SCALAR,input,out);
 }

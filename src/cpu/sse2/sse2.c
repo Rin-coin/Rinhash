@@ -53,6 +53,6 @@ rinhash_status rh_sse2(const uint8_t input[80],uint8_t out[32]) {
     memcpy(tail,input+64,16);
     compress(cv,tail,16,2u|8u); /* CHUNK_END | ROOT */
     for(unsigned i=0;i<8;i++) store32(first+4*i,cv[i]);
-    if(!rh_argon2d(first,second)||!rh_sha3(second,out)) return RINHASH_CRYPTO_ERROR;
+    if(!rh_argon2d_for_backend(RINHASH_BACKEND_CPU_SSE2,first,second)||!rh_sha3(second,out)) return RINHASH_CRYPTO_ERROR;
     return RINHASH_OK;
 }

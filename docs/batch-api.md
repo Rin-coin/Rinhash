@@ -23,3 +23,5 @@ NEON groups up to four records on supported AArch64 GNU-style compiler builds. E
 ## Argon2d workspace lifetime
 
 Each CPU batch worker opens a thread-local workspace scope. libargon2 allocation callbacks retain its scratch allocation between records and release it when the worker leaves the batch. Nested scopes restore the previous scope. The single-hash reference path outside a scope still calls argon2_hash. Each active worker uses approximately 64 KiB of Argon2d scratch plus other stage state; memory is not retained across batches. The dependency's normal memory clearing remains enabled. Allocation or crypto errors prevent staged output publication. This is an allocation optimization, not a replacement for native Argon2d or a measured speedup.
+
+When native Argon2d is opted in, each CPU batch kernel passes its selected backend into Argon2d. Matching opt-in SIMD permutations are used if available, otherwise native scalar is used. The single-hash API uses native scalar in native mode. Default libargon2 retains its own internal implementation selection. No change to the digest or public ABI.

@@ -33,6 +33,10 @@ void rh_argon_permute_avx2(uint64_t v[16]);
 #endif
 int rh_argon2d_native_with_permute(const uint8_t input[32],uint8_t out[32],rh_argon_permute_fn permute);
 int rh_argon2d_native(const uint8_t input[32],uint8_t out[32]);
+/* Explicit CPU stage selection; scalar when the matching opt-in is absent. */
+rinhash_backend rh_argon2d_native_backend(rinhash_backend requested);
+int rh_argon2d_for_backend(rinhash_backend backend,const uint8_t input[32],uint8_t out[32]);
+int rh_argon2d_native_for_backend(rinhash_backend backend,const uint8_t input[32],uint8_t out[32]);
 int rh_argon2d(const uint8_t input[32], uint8_t out[32]);
 int rh_sha3(const uint8_t input[32], uint8_t out[32]);
 rinhash_status rh_scalar(const uint8_t input[80], uint8_t out[32]);

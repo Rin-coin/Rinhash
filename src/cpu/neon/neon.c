@@ -54,7 +54,7 @@ rinhash_status rh_neon_group(const uint8_t *input,size_t count,uint8_t *out) {
             for(unsigned b=0;b<4;b++) first[j][w*4+b]=(uint8_t)(lanes[j]>>(8*b));
     }
     for(size_t j=0;j<count;j++) {
-        if(!rh_argon2d(first[j],second)||!rh_sha3(second,out+j*32)) return RINHASH_CRYPTO_ERROR;
+        if(!rh_argon2d_for_backend(RINHASH_BACKEND_CPU_NEON,first[j],second)||!rh_sha3(second,out+j*32)) return RINHASH_CRYPTO_ERROR;
     }
     return RINHASH_OK;
 }
