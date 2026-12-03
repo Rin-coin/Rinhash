@@ -1,0 +1,2 @@
+# Rinhash
+Rinhash Library
