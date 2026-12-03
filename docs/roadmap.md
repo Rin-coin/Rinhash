@@ -336,3 +336,10 @@ CUDA-only CTest total 1.64 s. These are user-supplied execution results, not ind
 - [x] Explicit block geometry (32/64/128/256) for session and profiled launch, occupancy-based eligibility check, bounded verified CLI tuning sweep (implementation only, execution pending).
 - [ ] Repeat selected configurations, add library-level tuning/cache only after validation.
 - [ ] Implement cooperative Argon2d kernels and compare against scalar-thread geometry.
+
+### Cooperative Argon2d stage
+- [x] Record user-reported 24-candidate launch sweep, best 372.085 kH/s at tile 6144/block 256. 29 tests passed, 9 skipped, zero failures.
+- [x] Experimental 4/8/16/32-thread groups for independent Argon2d hashes, group-private shared permutation block, coalesced contiguous word load/store within groups, explicit subgroup synchronization, leader-only H-prime initialization/finalization. Stage-only differential tests extended to all widths (source implementation; compilation and device execution pending).
+- [ ] Validate all cooperative widths on real hardware, including sanitizer/race checks and tail groups.
+- [ ] Integrate verified cooperative variants into session provider, report resources and benchmark/tune across kernel variants.
+- [ ] Optimize shared bank conflicts, shuffle/register permutation and cooperative H-prime; compare throughput before default changes.

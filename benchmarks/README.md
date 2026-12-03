@@ -161,3 +161,21 @@ Each uninstrumented candidate verified 720896 digests. Each profiled
 candidate verified 393216. The kernel interval dominates the reported
 event intervals; event and wall timings are not identical accounting.
 No causal diagnosis of the nonlinear tile curve is established.
+
+## User-reported launch tuning, 2026-12-03
+RTX 5060 Ti, batch 65536, ten timed rounds plus warmup per candidate.
+29 CTest passed, 9 skipped, zero failed (3.62 s). Clock-skew warnings
+persisted. All 24 candidates completed the benchmark's digest checks.
+Median H/s by actual tile and block:
+
+| Tile | 32 | 64 | 128 | 256 |
+|---:|---:|---:|---:|---:|
+|2048|149906.257|151898.284|202343.207|157085.930|
+|4096|213621.712|223607.526|235395.584|302273.511|
+|6144|327101.489|323648.666|273536.817|372084.787|
+|7168|354544.011|325453.130|309604.778|367437.764|
+|8192|341306.735|351131.880|336272.164|357757.140|
+|12288|227843.332|226600.887|245904.560|247534.914|
+
+Best observed 372084.787 H/s, tile 6144/block 256. Fresh process
+confirmation pending. No default change.

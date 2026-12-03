@@ -20,12 +20,17 @@ int main(void){
         }
     }
     const size_t sizes[]={1,31,32,33,255,256,257,771};
+    const unsigned widths[]={1,4,8,16,32};
+    for(size_t w=0;w<sizeof widths/sizeof widths[0];w++){
     for(size_t j=0;j<sizeof sizes/sizeof sizes[0];j++){
         size_t n=sizes[j];memset(actual,0xa5,sizeof actual);
-        CHECK(rh_cuda_argon2d_test_batch(input,n,actual)==RINHASH_OK);
+        CHECK(rh_cuda_argon2d_test_batch_width(input,n,actual,widths[w])==RINHASH_OK);
         CHECK(memcmp(actual,expected,n*32)==0);
         for(size_t i=n*32;i<sizeof actual;i++)CHECK(actual[i]==0xa5);
     }
+    printf("Argon2d width %u: 771 inputs and tails matched CPU\n",widths[w]);
+    }
+    CHECK(rh_cuda_argon2d_test_batch_width(input,1,actual,3)==RINHASH_INVALID_ARGUMENT);
     CHECK(rh_cuda_argon2d_test_batch(NULL,0,NULL)==RINHASH_OK);
     CHECK(rh_cuda_argon2d_test_batch(NULL,1,actual)==RINHASH_INVALID_ARGUMENT);
     CHECK(rh_cuda_argon2d_test_batch(input,4097,actual)==RINHASH_INVALID_ARGUMENT);

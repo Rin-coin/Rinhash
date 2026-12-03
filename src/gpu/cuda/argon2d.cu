@@ -1,4 +1,5 @@
 #include "argon2d.cuh"
+#include "argon2d_cooperative.cuh"
 #include "stage_api.h"
 #include <stdlib.h>
 #include <string.h>
@@ -6,10 +7,17 @@ static __global__ void argon_kernel(const uint8_t *in,size_t count,uint8_t *out,
     size_t i=(size_t)blockIdx.x*blockDim.x+threadIdx.x;
     if(i<count)rh_cuda::a2::hash32(in+i*32,out+i*32,scratch+i*64);
 }
+template<unsigned W> static __global__ void argon_coop_kernel(const uint8_t *in,size_t count,uint8_t *out,rh_cuda::a2::block *scratch){
+    __shared__ rh_cuda::a2::block z[32/W];
+    size_t i=((size_t)blockIdx.x*blockDim.x+threadIdx.x)/W;
+    if(i>=count)return;
+    rh_cuda::a2::coop_hash32<W>(in+i*32,out+i*32,scratch+i*64,z+threadIdx.x/W);
+}
 static rinhash_status translate(cudaError_t e){
     return e==cudaSuccess?RINHASH_OK:e==cudaErrorMemoryAllocation?RINHASH_OUT_OF_MEMORY:RINHASH_DEVICE_ERROR;
 }
-extern "C" rinhash_status rh_cuda_argon2d_test_batch(const uint8_t *input,size_t count,uint8_t *out){
+extern "C" rinhash_status rh_cuda_argon2d_test_batch_width(const uint8_t *input,size_t count,uint8_t *out,unsigned width){
+    if(width!=1&&width!=4&&width!=8&&width!=16&&width!=32)return RINHASH_INVALID_ARGUMENT;
     if(count>4096||(!input&&count)||(!out&&count))return RINHASH_INVALID_ARGUMENT;
     if(!rh_cuda_stage_test_available())return RINHASH_UNSUPPORTED_BACKEND;
     if(!count)return RINHASH_OK;
@@ -30,7 +38,14 @@ extern "C" rinhash_status rh_cuda_argon2d_test_batch(const uint8_t *input,size_t
         size_t n=count-offset<tile?count-offset:tile;
         status=translate(cudaMemcpy(di,input+offset*32,n*32,cudaMemcpyHostToDevice));
         if(status==RINHASH_OK){
-            argon_kernel<<<(unsigned)((n+31)/32),32>>>(di,n,dout,scratch);
+            unsigned grid=(unsigned)((n*width+31)/32);
+            switch(width){
+            case 1:argon_kernel<<<grid,32>>>(di,n,dout,scratch);break;
+            case 4:argon_coop_kernel<4><<<grid,32>>>(di,n,dout,scratch);break;
+            case 8:argon_coop_kernel<8><<<grid,32>>>(di,n,dout,scratch);break;
+            case 16:argon_coop_kernel<16><<<grid,32>>>(di,n,dout,scratch);break;
+            case 32:argon_coop_kernel<32><<<grid,32>>>(di,n,dout,scratch);break;
+            }
             status=translate(cudaGetLastError());
             if(status==RINHASH_OK)status=translate(cudaDeviceSynchronize());
         }
@@ -48,4 +63,8 @@ extern "C" rinhash_status rh_cuda_argon2d_test_batch(const uint8_t *input,size_t
     if(status==RINHASH_OK)memcpy(out,staged,count*32);
     free(staged);
     return status;
+}
+
+extern "C" rinhash_status rh_cuda_argon2d_test_batch(const uint8_t *input,size_t count,uint8_t *out){
+    return rh_cuda_argon2d_test_batch_width(input,count,out,1);
 }
