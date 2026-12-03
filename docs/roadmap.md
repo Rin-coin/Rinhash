@@ -13,13 +13,13 @@
 - [x] Per-worker Argon2d workspace reuse through dependency allocator callbacks (executed Linux x86_64 2026-12-03; workspace memory is now wiped with OPENSSL_cleanse on workspace close)
 - [x] Native unkeyed BLAKE2b and Argon2 H-prime primitives (executed Linux x86_64 2026-12-03)
 - [x] Native fixed-parameter Argon2d initialization, block fill, indexing and finalization (differential tests executed Linux x86_64 2026-12-03, 771/771 stage comparisons)
-- [x] Integrate native Argon2d with per-worker scratch reuse and opt-in public dispatch (implementation complete; new execution pending)
-- [ ] Validate native-enabled builds, benchmark, then decide default; retain independent libargon2 oracle
-- [x] Experimental SSE2 BlaMka permutation, native-stage opt-in and differential tests (execution pending)
-- [x] Experimental AVX2 four-way BlaMka permutation and differential tests (execution pending)
-- [x] Experimental paired AVX-512F Argon2d permutation and differential tests (execution pending)
-- [x] Experimental AArch64 NEON two-way BlaMka permutation and differential tests (execution pending)
-- [ ] Unify native Argon2d stage selection with explicit CPU backend and validate all configurations;
+- [x] Integrate native Argon2d with per-worker scratch reuse and opt-in public dispatch (executed Linux x86_64 2026-12-03 — see Progress log; native-enabled builds pass the full suite and all 771 vectors through the public API)
+- [x] Validate native-enabled builds, benchmark, then decide default; retain independent libargon2 oracle (validated and benchmarked Linux x86_64 2026-12-03 — decision: keep libargon2 as the default and native as opt-in until cross-platform validation exists; see Progress log)
+- [x] Experimental SSE2 BlaMka permutation, native-stage opt-in and differential tests (executed Linux x86_64 2026-12-03: 4096 permutations and 771 Argon2d stage comparisons passed)
+- [x] Experimental AVX2 four-way BlaMka permutation and differential tests (executed Linux x86_64 2026-12-03: 4096 permutations and 771 Argon2d stage comparisons passed)
+- [x] Experimental paired AVX-512F Argon2d permutation and differential tests (executed Linux x86_64 2026-12-03: 8192 permutations (4096 pairs) and 771 Argon2d stage comparisons passed)
+- [x] Experimental AArch64 NEON two-way BlaMka permutation and differential tests (NOT executed: x86_64 host, test skipped with return code 77, no AArch64 cross compiler present)
+- [ ] Unify native Argon2d stage selection with explicit CPU backend and validate all configurations (all current configurations validated Linux x86_64 2026-12-03; unification itself NOT done — the BLAKE3 batch backend is selected per call via the public `rinhash_backend` enum in batch.c, while the native Argon2d permutation is selected at compile time inside native.c via the RINHASH_USE_ARGON2D_* opt-in defines, and the batch kernels invoke the Argon2d stage internally, so unifying means threading the per-call backend through `rh_argon2d()` into every batch kernel — a cross-cutting refactor, not a single selector change; see Progress log)
 - [ ] SHA3 native/SIMD stages; ARM32 and MSVC ARM64 NEON build support
 - [ ] CUDA, HIP, OpenCL, Vulkan and Metal backends
 - [x] Common batch ABI, scalar dispatch and capacity/overflow/error handling (executed Linux x86_64 2026-12-03)
@@ -122,3 +122,90 @@ Work performed under the rincoin-official name.
 
 This does not establish Windows/macOS/ARM builds, NEON execution,
 performance, GPU backends, or production readiness.
+
+### 2026-12-03 — Native dispatch integration and BlaMka permutations executed, native-vs-oracle benchmark, default decision (Linux)
+
+Base: remote main 540a0e8d3c0e38f0a6bed6fabdbe4a7295dea063.
+Platform: Ubuntu 24.04, Linux x86_64 (AMD EPYC 9D25, 4 vCPUs visible,
+shared host), GCC 13.3.0, CMake 3.28.3, OpenSSL 3.0.13, system
+libargon2 (header/library supplied from a local deps directory
+because `libargon2-dev` is not installed; the library code itself is
+the system libargon2). Host CPU flags include sse2, avx2, avx512f,
+avx512bw and avx512vl, so the SSE2, AVX2 and AVX-512F BlaMka
+permutations genuinely executed here. NEON did not: both NEON tests
+were skipped (return code 77) in every configuration.
+Work performed under the rincoin-official name, with explicit user
+approval to execute the five new commits (6f600f31..540a0e8d).
+
+- What the new commits do (inspected before running): public dispatch
+  is opt-in via the CMake option `RINHASH_USE_NATIVE_ARGON2D`
+  (default OFF), which routes `rh_argon2d()` to the native routine;
+  native scratch now goes through the shared per-worker thread-local
+  scope (`rh_argon_scratch_acquire`/`rh_argon_scratch_release`, wiped
+  with `OPENSSL_cleanse` on release), and the libargon2 stage is
+  retained as `rh_argon2d_oracle` for differential tests. The BlaMka
+  permutation is selected at compile time in native.c by precedence
+  AVX-512F > AVX2 > SSE2 > NEON > scalar, each gated by its own
+  `RINHASH_USE_ARGON2D_*` opt-in option (default OFF).
+- Configurations built (all Release, `-DBUILD_TESTING=ON`, vectors
+  file set, same deps flags as the previous entry): (1) default
+  (libargon2, OpenMP on), (2) native scalar permutation, (3) native
+  with SSE2 permutation only, (4) native with AVX2 permutation only,
+  (5) native with SSE2+AVX2+AVX-512F permutations, (6) configuration
+  (5) with `-DRINHASH_ENABLE_OPENMP=OFF`, (7) configuration (5) as a
+  Debug ASan/UBSan build (`-fsanitize=address,undefined`, leak
+  detection on).
+- Full suite in every configuration: 17 ctest tests, 15 passed and
+  2 skipped (`rinhash_neon_vectors`, `rinhash_argon2d_neon`).
+  Passing: `rinhash_api`, `rinhash_legacy_vectors`, `rinhash_batch`,
+  `rinhash_parallel`, `rinhash_features`, `rinhash_sse2_vectors`,
+  `rinhash_avx2_vectors`, `rinhash_avx512_vectors`,
+  `rinhash_workspace`, `rinhash_blake2b`, `rinhash_argon2d_native`,
+  `rinhash_argon2d_e2e`, `rinhash_argon2d_sse2`,
+  `rinhash_argon2d_avx2`, `rinhash_argon2d_avx512`. The ASan/UBSan
+  run produced no sanitizer or leak reports.
+- Because `rinhash_legacy_vectors` exercises the public API, its
+  pass in the native configurations (2)-(7) means the end-to-end
+  RinHash with native Argon2d dispatched still matches all 771
+  committed vectors; `rinhash_vector_test` also printed
+  `Verified 771 vectors` when run directly in those builds.
+- BlaMka differential tests run directly: SSE2 and AVX2 each printed
+  `4096 permutations and 771 Argon2d comparisons passed`; AVX-512F
+  printed `8192 permutations and 771 Argon2d comparisons passed`
+  (4096 permutation pairs). All comparisons are against the native
+  scalar permutation and the independent libargon2 oracle.
+- Benchmark (small, indicative only; a throwaway timing harness
+  linked against each Release build, not a committed benchmark
+  suite — the full benchmarks roadmap item stays unchecked).
+  Single-hash: 2000 sequential `rinhash_compute` calls. Batch:
+  `rinhash_compute_batch_parallel` with the scalar BLAKE3 backend,
+  1000 packed inputs x 20 rounds, 4 workers. Two runs; the shared
+  host throttles visibly, so absolute numbers vary widely between
+  runs and only the within-run ratios are meaningful:
+  - libargon2 default: run 1: 211.6 us/hash (4726 H/s), batch
+    5960 H/s. Run 2: 787.1 us/hash (1271 H/s), batch 2894 H/s.
+  - native, scalar permutation: run 1: 165.8 us/hash (6032 H/s),
+    batch 6352 H/s. (Measured in run 1 only.)
+  - native, AVX-512F permutation selected: run 1: 101.9 us/hash
+    (9816 H/s), batch 9514 H/s. Run 2: 508.5 us/hash (1967 H/s),
+    batch 5400 H/s.
+  Native was faster than the libargon2 path in every run
+  (single-hash ratio ~1.3x with the scalar permutation, ~1.6-2.1x
+  with the AVX-512F permutation; batch ratio ~1.6-1.9x), and all
+  builds produced identical digests.
+- Default decision: KEEP libargon2 as the default and native
+  Argon2d as opt-in (`RINHASH_USE_NATIVE_ARGON2D` stays OFF by
+  default). Rationale: native is fully validated and faster on
+  this Linux x86_64 host, but validation exists on exactly one
+  platform — Windows, macOS and ARM builds are still untested and
+  the NEON native path has never executed anywhere — and the
+  benchmark comes from a single throttled shared host. Flipping
+  the consensus-path default on that evidence would be premature.
+  Revisit the decision once cross-platform builds/tests and NEON
+  execution exist. The libargon2 oracle is retained in all builds.
+- Stage-selection unification (roadmap item above) was assessed
+  and deliberately NOT implemented in this change: see the item
+  text for the precise remaining work.
+
+This does not establish Windows/macOS/ARM builds, NEON execution,
+a full benchmark suite, GPU backends, or production readiness.
