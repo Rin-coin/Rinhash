@@ -108,3 +108,56 @@ Session 8192 is the best observed candidate, not a confirmed universal
 optimum. Equal-cap session was slower than contemporaneous one-shot.
 The 4096-record session output was interrupted/incomplete, excluded.
 Repeat in different candidate orders before changing defaults.
+
+## Explicit block geometry and bounded tuner
+Append BLOCK (0/32/64/128/256) after TILE in session or profile mode.
+Default remains 32. The opt-in benchmark tune mode tests up to 24
+tile/block combinations for the requested batch, using one warmup and
+3..20 timed rounds per candidate. Batch is bounded to 65536. It verifies
+all digests against the scalar reference, skips unsupported geometry and
+allocation failures, aborts on unexpected runtime errors or mismatches.
+It prints the fastest verified observed configuration, not a universal
+optimum. No persistent cache or implicit default change.
+
+    ./build-cuda/rinhash_bench cuda 65536 5 1 0 tune
+    ./build-cuda/rinhash_bench cuda 65536 10 1 0 session 7168 64
+    ./build-cuda/rinhash_bench cuda 65536 5 1 0 profile 7168 64
+
+Repeat the selected configuration in a fresh process. Geometry and actual
+tile size must be recorded, along with driver, GPU, and revision.
+
+## User-reported profiling results (2026-12-03)
+38 tests: 29 passed, 9 skipped, 0 failed, 3.60 s. Separate session test
+passed in 0.39 s. Build emitted clock-skew warnings; exact checkout and
+toolkit version not provided. RTX 5060 Ti, 36 SMs, 32 threads/block,
+96 registers/thread, 3440 local bytes/thread, zero static shared bytes,
+20 predicted resident blocks/SM, max 1536 threads/SM (41.67% predicted
+occupancy). Local memory is not synonymous with spills.
+
+| Actual tile | Kernel ms | H2D ms | D2H ms | Clear ms | Median H/s |
+|---:|---:|---:|---:|---:|---:|
+|4096|308.017|1.289|4.121|0.737|214117.460|
+|8192|187.924|1.140|2.478|1.532|350641.709|
+|16384|346.829|1.753|1.683|2.835|189066.490|
+|32768|371.519|0.803|0.966|5.546|176407.862|
+|65536|381.055|1.431|0.558|10.694|171505.239|
+
+Uninstrumented session sweep, 65536 records, ten rounds:
+
+| Actual tile | Median H/s |
+|---:|---:|
+|2048|151296.333|
+|4096|215479.757|
+|5120|280256.994|
+|6144|340253.291|
+|7168|364460.201|
+|8192|351684.674|
+|9216|323709.841|
+|10240|283080.920|
+|12288|237447.119|
+|16384|190804.776|
+
+Each uninstrumented candidate verified 720896 digests. Each profiled
+candidate verified 393216. The kernel interval dominates the reported
+event intervals; event and wall timings are not identical accounting.
+No causal diagnosis of the nonlinear tile curve is established.

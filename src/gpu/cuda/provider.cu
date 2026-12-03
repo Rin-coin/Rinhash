@@ -93,7 +93,7 @@ extern "C" const rh_gpu_provider rh_cuda_provider={count,info,compute};
 
 namespace {
 struct session_state {
-    uint32_t index;
+    uint32_t index,block_threads;
     size_t tile;
     cudaStream_t stream;
     uint8_t *di,*dout;
@@ -110,10 +110,10 @@ static void release(session_state *p,rinhash_status &s){
     if(p->stream)record(cudaStreamDestroy(p->stream),s);
 }
 }
-extern "C" rinhash_status rh_cuda_session_create(uint32_t index,size_t max_batch,size_t tile_limit,void **out){
+extern "C" rinhash_status rh_cuda_session_create(uint32_t index,size_t max_batch,size_t tile_limit,uint32_t block_threads,void **out){
     session_state *p=new(std::nothrow) session_state{};
     if(!p)return RINHASH_OUT_OF_MEMORY;
-    p->index=index;
+    p->index=index;p->block_threads=block_threads;
     int previous=0;
     cudaError_t e=cudaGetDevice(&previous);
     if(e!=cudaSuccess){delete p;return translate(e);}
@@ -121,7 +121,13 @@ extern "C" rinhash_status rh_cuda_session_create(uint32_t index,size_t max_batch
     if(e!=cudaSuccess){delete p;return translate(e);}
     rinhash_status s=RINHASH_OK;
     size_t free_bytes=0,total_bytes=0;
-    record(cudaMemGetInfo(&free_bytes,&total_bytes),s);
+    int resident=0;
+    cudaFuncAttributes attr{};
+    record(cudaFuncGetAttributes(&attr,pipeline),s);
+    if(s==RINHASH_OK&&block_threads>(uint32_t)attr.maxThreadsPerBlock)s=RINHASH_UNSUPPORTED_BACKEND;
+    if(s==RINHASH_OK)record(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&resident,pipeline,(int)block_threads,0),s);
+    if(s==RINHASH_OK&&!resident)s=RINHASH_UNSUPPORTED_BACKEND;
+    if(s==RINHASH_OK)record(cudaMemGetInfo(&free_bytes,&total_bytes),s);
     if(s==RINHASH_OK){
         size_t cap=tile_limit?tile_limit:max_tile;
         p->tile=(free_bytes/2)/bytes_per_record;
@@ -156,7 +162,7 @@ extern "C" rinhash_status rh_cuda_session_compute(void *state,const uint8_t *inp
         size_t n=count-offset<p->tile?count-offset:p->tile;
         record(cudaMemcpyAsync(p->di,input+offset*80,n*80,cudaMemcpyHostToDevice,p->stream),s);
         if(s==RINHASH_OK){
-            pipeline<<<(unsigned)((n+threads-1)/threads),threads,0,p->stream>>>(p->di,n,p->dout,p->scratch);
+            pipeline<<<(unsigned)((n+p->block_threads-1)/p->block_threads),p->block_threads,0,p->stream>>>(p->di,n,p->dout,p->scratch);
             record(cudaGetLastError(),s);
         }
         if(s==RINHASH_OK)record(cudaMemcpyAsync(staged+offset*32,p->dout,n*32,cudaMemcpyDeviceToHost,p->stream),s);
@@ -194,7 +200,7 @@ extern "C" rinhash_status rh_cuda_session_get_info(void *state,rinhash_gpu_sessi
     int blocks=0;
     record(cudaFuncGetAttributes(&attr,pipeline),s);
     if(s==RINHASH_OK)record(cudaGetDeviceProperties(&prop,(int)p->index),s);
-    if(s==RINHASH_OK)record(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&blocks,pipeline,threads,0),s);
+    if(s==RINHASH_OK)record(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&blocks,pipeline,p->block_threads,0),s);
     record(cudaSetDevice(previous),s);
     if(s==RINHASH_OK){
         rinhash_gpu_session_info tmp{};
@@ -203,7 +209,7 @@ extern "C" rinhash_status rh_cuda_session_get_info(void *state,rinhash_gpu_sessi
         tmp.local_bytes_per_thread=attr.localSizeBytes;
         tmp.static_shared_bytes_per_block=attr.sharedSizeBytes;
         tmp.registers_per_thread=(uint32_t)attr.numRegs;
-        tmp.threads_per_block=threads;
+        tmp.threads_per_block=p->block_threads;
         tmp.multiprocessors=(uint32_t)prop.multiProcessorCount;
         tmp.active_blocks_per_sm=(uint32_t)blocks;
         tmp.max_threads_per_sm=(uint32_t)prop.maxThreadsPerMultiProcessor;
@@ -236,7 +242,7 @@ extern "C" rinhash_status rh_cuda_session_compute_profiled(void *state,const uin
         if(s==RINHASH_OK)record(cudaMemcpyAsync(p->di,input+offset*80,n*80,cudaMemcpyHostToDevice,p->stream),s);
         if(s==RINHASH_OK)record(cudaEventRecord(ev[1],p->stream),s);
         if(s==RINHASH_OK){
-            pipeline<<<(unsigned)((n+threads-1)/threads),threads,0,p->stream>>>(p->di,n,p->dout,p->scratch);
+            pipeline<<<(unsigned)((n+p->block_threads-1)/p->block_threads),p->block_threads,0,p->stream>>>(p->di,n,p->dout,p->scratch);
             record(cudaGetLastError(),s);
         }
         if(s==RINHASH_OK)record(cudaEventRecord(ev[2],p->stream),s);

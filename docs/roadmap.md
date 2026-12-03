@@ -330,3 +330,9 @@ CUDA-only CTest total 1.64 s. These are user-supplied execution results, not ind
 - [x] Add opt-in event phase timing, actual tile/resource snapshot and benchmark profile mode; extend session tests (implementation only; compilation and execution pending).
 - [ ] Repeat sweeps, investigate event breakdown and actual tile sizes; choose reproducible candidates.
 - [ ] Implement verified automatic tile/block-size tuning and cache invalidation.
+
+### Launch geometry tuning
+- [x] User-reported profiling build: 29 passed, 9 skipped, no failures; session verification and event timing executed on RTX 5060 Ti. Best uninstrumented rate 364.460 kH/s (actual tile 7168). See benchmarks/README.md.
+- [x] Explicit block geometry (32/64/128/256) for session and profiled launch, occupancy-based eligibility check, bounded verified CLI tuning sweep (implementation only, execution pending).
+- [ ] Repeat selected configurations, add library-level tuning/cache only after validation.
+- [ ] Implement cooperative Argon2d kernels and compare against scalar-thread geometry.

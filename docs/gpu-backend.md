@@ -45,3 +45,10 @@ scratch clear. The normal compute path remains uninstrumented. Profiling
 uses per-request events and preserves atomic output/error handling.
 Neither event timing nor static resource attributes constitute measured
 peak VRAM or achieved occupancy. Implementation validation pending.
+
+Session create_ex accepts explicit CUDA threads-per-block 32, 64, 128 or
+256 (zero means 32); geometry must fit the compiled kernel and predicted
+resident block count must be nonzero. Both normal and profiled launches
+use the selected geometry. Existing create and one-shot defaults remain
+unchanged. The optional benchmark tuner recommends a measured configuration
+without automatically changing library defaults or persisting a cache.

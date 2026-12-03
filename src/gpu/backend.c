@@ -86,6 +86,11 @@ struct rinhash_gpu_session {
     int poisoned;
 };
 rinhash_status rinhash_gpu_session_create(rinhash_backend b,uint32_t index,size_t max_batch,size_t tile_limit,rinhash_gpu_session **out){
+    return rinhash_gpu_session_create_ex(b,index,max_batch,tile_limit,32,out);
+}
+rinhash_status rinhash_gpu_session_create_ex(rinhash_backend b,uint32_t index,size_t max_batch,size_t tile_limit,uint32_t threads_per_block,rinhash_gpu_session **out){
+    if(!threads_per_block)threads_per_block=32;
+    if(threads_per_block!=32&&threads_per_block!=64&&threads_per_block!=128&&threads_per_block!=256)return RINHASH_INVALID_ARGUMENT;
     if(!out||!rh_gpu_backend_id(b)||!max_batch||max_batch>SIZE_MAX/80||tile_limit>65536)
         return RINHASH_INVALID_ARGUMENT;
     if(b!=RINHASH_BACKEND_CUDA)return RINHASH_UNSUPPORTED_BACKEND;
@@ -102,7 +107,7 @@ rinhash_status rinhash_gpu_session_create(rinhash_backend b,uint32_t index,size_
     p->max_batch=max_batch;
     p->staged=malloc(max_batch*32);
     if(!p->staged){free(p);return RINHASH_OUT_OF_MEMORY;}
-    s=rh_cuda_session_create(index,max_batch,tile_limit,&p->state);
+    s=rh_cuda_session_create(index,max_batch,tile_limit,threads_per_block,&p->state);
     if(s!=RINHASH_OK){free(p->staged);free(p);return s;}
     *out=p;return RINHASH_OK;
 #endif

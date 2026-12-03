@@ -44,17 +44,19 @@ static rinhash_status run(rinhash_backend b,unsigned workers,uint32_t device,con
     return rinhash_compute_batch_parallel(b,in,n*80,n,out,n*32,workers);
 }
 int main(int argc,char **argv){
-    if(argc<2||argc>8){
-        fprintf(stderr,"Usage: %s BACKEND [BATCH=4096] [ROUNDS=5] [WORKERS=1] [DEVICE=0] [MODE=oneshot|session|profile] [TILE=0]\n",argv[0]);return 2;
+    if(argc<2||argc>9){
+        fprintf(stderr,"Usage: %s BACKEND [BATCH=4096] [ROUNDS=5] [WORKERS=1] [DEVICE=0] [MODE=oneshot|session|profile|tune] [TILE=0] [BLOCK=0]\n",argv[0]);return 2;
     }
     int b=-1;for(unsigned i=0;i<sizeof names/sizeof names[0];i++)if(!strcmp(argv[1],names[i]))b=(int)i;
-    size_t n=4096,rounds=5,workers=1,device=0,tile=0;
+    size_t n=4096,rounds=5,workers=1,device=0,tile=0,block=0;
+    int tuning=argc>6&&!strcmp(argv[6],"tune");
     int profiling=argc>6&&!strcmp(argv[6],"profile");
-    int persistent=profiling||(argc>6&&!strcmp(argv[6],"session"));
+    int persistent=tuning||profiling||(argc>6&&!strcmp(argv[6],"session"));
     if(b<0||(argc>2&&!parse(argv[2],1048576,&n))||(argc>3&&!parse(argv[3],1000,&rounds))||
        (argc>4&&!parse(argv[4],256,&workers))||(argc>5&&!parse(argv[5],UINT32_MAX,&device))||
        (argc>6&&!persistent&&strcmp(argv[6],"oneshot"))||(argc>7&&!parse(argv[7],65536,&tile))||
-       (persistent&&b!=RINHASH_BACKEND_CUDA)||(!persistent&&tile)||!n||!rounds||!workers||(b>=RINHASH_BACKEND_CUDA&&workers!=1)||(b<RINHASH_BACKEND_CUDA&&device)){
+       (argc>8&&!parse(argv[8],256,&block))||(block&&block!=32&&block!=64&&block!=128&&block!=256)||(tuning&&(tile||block||rounds<3||rounds>20||n>65536))||
+       (persistent&&b!=RINHASH_BACKEND_CUDA)||(!persistent&&(tile||block))||!n||!rounds||!workers||(b>=RINHASH_BACKEND_CUDA&&workers!=1)||(b<RINHASH_BACKEND_CUDA&&device)){
         fputs("Invalid benchmark arguments\n",stderr);return 2;
     }
     uint8_t *in=malloc(n*80),*out=malloc(n*32),*expected=malloc(n*32);
@@ -71,9 +73,53 @@ int main(int argc,char **argv){
     if(rinhash_compute_batch(RINHASH_BACKEND_CPU_SCALAR,in,n*80,n,expected,n*32)!=RINHASH_OK){
         fputs("CPU reference failed\n",stderr);goto done;
     }
+    if(tuning){
+        /* Bound search to 24 candidates. Measure identical full requests;
+         * verify warmup and every timed digest against the scalar reference.
+         * Fail closed on unexpected device/cleanup errors or mismatch. */
+        const size_t tiles[]={2048,4096,6144,7168,8192,12288};
+        const uint32_t blocks[]={32,64,128,256};
+        double best=0;
+        uint64_t best_tile=0;
+        uint32_t best_block=0;
+        for(size_t t=0;t<sizeof tiles/sizeof tiles[0];t++){
+            if(t&&tiles[t-1]>=n)break;
+            for(size_t j=0;j<sizeof blocks/sizeof blocks[0];j++){
+                rinhash_status st=rinhash_gpu_session_create_ex((rinhash_backend)b,(uint32_t)device,n,tiles[t],blocks[j],&session);
+                if(st==RINHASH_UNSUPPORTED_BACKEND||st==RINHASH_OUT_OF_MEMORY){
+                    printf("candidate tile=%zu block=%u skipped_status=%d\n",tiles[t],blocks[j],(int)st);continue;
+                }
+                if(st!=RINHASH_OK){fprintf(stderr,"Candidate setup failed: %d\n",(int)st);goto done;}
+                if(rinhash_gpu_session_get_info(session,&resources)!=RINHASH_OK)goto done;
+                if(run((rinhash_backend)b,1,(uint32_t)device,in,n,out,session,NULL)!=RINHASH_OK||memcmp(out,expected,n*32)){
+                    fputs("Candidate warmup verification failed\n",stderr);goto done;
+                }
+                for(size_t i=0;i<rounds;i++){
+                    double a=now();
+                    st=run((rinhash_backend)b,1,(uint32_t)device,in,n,out,session,NULL);
+                    double z=now();
+                    if(st!=RINHASH_OK||a<0||z<=a||memcmp(out,expected,n*32)){
+                        fputs("Candidate timing or verification failed\n",stderr);goto done;
+                    }
+                    samples[i]=z-a;
+                }
+                qsort(samples,rounds,sizeof *samples,cmp);
+                double med=rounds%2?samples[rounds/2]:(samples[rounds/2-1]+samples[rounds/2])/2;
+                double rate=n/med;
+                printf("candidate requested_tile=%zu actual_tile=%" PRIu64 " block=%u median_Hs=%.3f\n",tiles[t],resources.tile_capacity,blocks[j],rate);
+                fflush(stdout);
+                st=rinhash_gpu_session_destroy(session);session=NULL;
+                if(st!=RINHASH_OK)goto done;
+                if(rate>best){best=rate;best_tile=resources.tile_capacity;best_block=blocks[j];}
+            }
+        }
+        if(!best){fputs("No verified tuning candidate\n",stderr);goto done;}
+        printf("recommended_tile=%" PRIu64 " recommended_block=%u median_hashes_per_second=%.3f\n",best_tile,best_block,best);
+        rc=0;goto done;
+    }
     if(persistent){
         double a=now();
-        rinhash_status st=rinhash_gpu_session_create((rinhash_backend)b,(uint32_t)device,n,tile,&session);
+        rinhash_status st=rinhash_gpu_session_create_ex((rinhash_backend)b,(uint32_t)device,n,tile,(uint32_t)block,&session);
         double z=now();
         if(st!=RINHASH_OK||a<0||z<a){fprintf(stderr,"Session setup failed: %d\n",(int)st);goto done;}
         setup=z-a;

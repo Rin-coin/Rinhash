@@ -11,6 +11,7 @@ int main(void){
     CHECK(rinhash_gpu_session_create(RINHASH_BACKEND_CUDA,0,0,0,&p)==RINHASH_INVALID_ARGUMENT);
     CHECK(rinhash_gpu_session_create(RINHASH_BACKEND_CUDA,0,N,65537,&p)==RINHASH_INVALID_ARGUMENT);
     CHECK(rinhash_gpu_session_compute(NULL,NULL,0,0,NULL,0)==RINHASH_INVALID_ARGUMENT);
+    CHECK(rinhash_gpu_session_create_ex(RINHASH_BACKEND_CUDA,0,N,256,33,&p)==RINHASH_INVALID_ARGUMENT);
     CHECK(p==NULL);
     uint32_t n=0;
     rinhash_status s=rinhash_gpu_device_count(RINHASH_BACKEND_CUDA,&n);
@@ -57,6 +58,19 @@ int main(void){
         CHECK(rinhash_gpu_session_compute_profiled(p,in,79,1,out,sizeof out,&profile)==RINHASH_INVALID_ARGUMENT);
         CHECK(profile.hashes==99&&out[0]==0xa5);
         CHECK(rinhash_gpu_session_destroy(p)==RINHASH_OK);p=NULL;
+        const uint32_t blocks[]={32,64,128,256};
+        for(size_t j=0;j<sizeof blocks/sizeof blocks[0];j++){
+            s=rinhash_gpu_session_create_ex(RINHASH_BACKEND_CUDA,d,N,257,blocks[j],&p);
+            if(s==RINHASH_UNSUPPORTED_BACKEND){CHECK(p==NULL);continue;}
+            CHECK(s==RINHASH_OK);
+            CHECK(rinhash_gpu_session_get_info(p,&resources)==RINHASH_OK);
+            CHECK(resources.threads_per_block==blocks[j]);
+            CHECK(rinhash_gpu_session_compute(p,in,sizeof in,N,out,sizeof out)==RINHASH_OK);
+            CHECK(memcmp(out,expected,sizeof expected)==0);
+            CHECK(rinhash_gpu_session_compute_profiled(p,in,sizeof in,N,out,sizeof out,&profile)==RINHASH_OK);
+            CHECK(memcmp(out,expected,sizeof expected)==0&&profile.hashes==N);
+            CHECK(rinhash_gpu_session_destroy(p)==RINHASH_OK);p=NULL;
+        }
     }
     puts("CUDA reusable session, changed inputs, tile tails and validation passed");return 0;
 }
