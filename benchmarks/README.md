@@ -273,3 +273,25 @@ No default change. Integrated build and device validation pending.
     ./build-cuda/rinhash_bench cuda 65536 10 1 0 session 32768 128 16 shuffle_v2
     ./build-cuda/rinhash_bench cuda 65536 10 1 0 session 32768 128 16 swizzle
     ./build-cuda/rinhash_bench cuda 65536 3 1 0 tune16
+
+## User-reported second-generation provider results (2026-12-03)
+RTX 5060 Ti, batch 65536, tile 32768, block 128, width 16.
+| Permutation | 10-round median H/s | 5-round mean kernel ms | Registers/thread | Best tune16 H/s | Tile/block |
+|---|---:|---:|---:|---:|---|
+| shared |627467.252|105.162|100|616194.302|32768/32|
+| shuffle |545846.039|122.200|118|548602.217|32768/64|
+| shuffle_v2 |451785.870|144.773|99|456053.254|32768/128|
+| swizzle |624565.960|103.650|100|635767.977|49152/128|
+
+All report local bytes/thread 2464 and four predicted active blocks/SM.
+Shared/swizzle dynamic shared 8192 bytes, both shuffle variants zero.
+176 tune16 candidates completed, 46,137,344 digest comparisons including
+warmup. Best observation 635767.977 H/s (3 rounds), not sustained rate.
+Shared and swizzle are effectively close in the controlled 10-round test;
+no causal bank-conflict attribution without hardware counters.
+29 CTest passed, 9 skipped, zero failures (5.46 s); 31 eligible provider
+geometries matched 771 vectors in both normal/profile modes (47,802
+comparisons), including all four block sizes for each new permutation.
+Clock skew warnings persisted.
+Direct16 and swizzle_direct16 are new stage-only experiments; performance
+and compiled resource usage are not yet measured.

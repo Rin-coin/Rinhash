@@ -67,13 +67,36 @@ static __device__ __noinline__ void coop_final(const block *memory,uint8_t *out)
     for(unsigned j=0;j<128;j++)store64(bytes+8*j,memory[63].w[j]);
     b2::hprime(bytes,sizeof bytes,out,32);
 }
-template<unsigned W,bool Swizzle=false> static __device__ __forceinline__ void coop_hash32(
+/* Direct H-prime output/input over the little-endian CUDA scratch block
+ * representation. uint8_t is unsigned char on CUDA; byte aliasing is
+ * valid, and the original logical word layout is unchanged.
+ * Preserve baseline helpers for controlled comparisons. */
+static __device__ __noinline__ void coop_init_direct(const uint8_t *input,block *memory){
+    static_assert(sizeof(block)==1024,"Argon2 block layout");
+    const uint8_t salt[11]={'R','i','n','C','o','i','n','S','a','l','t'};
+    uint8_t params[83],seed[72];
+    uint8_t *p=params;
+    put32(&p,1);put32(&p,32);put32(&p,64);put32(&p,2);
+    put32(&p,0x13);put32(&p,0);
+    put32(&p,32);for(unsigned i=0;i<32;i++)*p++=input[i];
+    put32(&p,11);for(unsigned i=0;i<11;i++)*p++=salt[i];
+    put32(&p,0);put32(&p,0);
+    b2::hash(params,sizeof params,seed,64);
+    for(unsigned i=0;i<2;i++){
+        p=seed+64;put32(&p,i);put32(&p,0);
+        b2::hprime(seed,sizeof seed,reinterpret_cast<uint8_t*>(memory+i),sizeof(block));
+    }
+}
+static __device__ __noinline__ void coop_final_direct(const block *memory,uint8_t *out){
+    b2::hprime(reinterpret_cast<const uint8_t*>(memory+63),sizeof(block),out,32);
+}
+template<unsigned W,bool Swizzle=false,bool Direct=false> static __device__ __forceinline__ void coop_hash32(
     const uint8_t *input,uint8_t *out,block *memory,block *z){
     static_assert(W==4||W==8||W==16||W==32,"invalid cooperative width");
     const unsigned lane=threadIdx.x%W;
     const unsigned base=(threadIdx.x%32)/W*W;
     const unsigned mask=(0xffffffffu>>(32-W))<<base;
-    if(lane==0)coop_init(input,memory);
+    if(lane==0){if(Direct)coop_init_direct(input,memory);else coop_init(input,memory);}
     __syncwarp(mask);
     for(unsigned pass=0;pass<2;pass++)for(unsigned slice=0;slice<4;slice++){
         unsigned first=pass==0&&slice==0?2:0;
@@ -85,7 +108,7 @@ template<unsigned W,bool Swizzle=false> static __device__ __forceinline__ void c
             coop_fill<W,Swizzle>(memory+prev,memory+ref,memory+current,pass!=0,z,lane,mask);
         }
     }
-    if(lane==0)coop_final(memory,out);
+    if(lane==0){if(Direct)coop_final_direct(memory,out);else coop_final(memory,out);}
     __syncwarp(mask);
 }
 } }

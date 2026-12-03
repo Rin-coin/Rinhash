@@ -374,3 +374,9 @@ CUDA-only CTest total 1.64 s. These are user-supplied execution results, not ind
 - [x] Integrate SHUFFLE16_V2 and SWIZZLE16 with explicit API, normal/profile paths, resource diagnostics and legacy vectors; full tune 292 candidates, focused tune16 176 candidates (source only).
 - [ ] Device validation, performance comparison and Compute Sanitizer.
 - [ ] Optimize leader-only BLAKE2b/H-prime and local arrays.
+
+### Direct H-prime scratch I/O
+- [x] Record second-generation provider results: 31 eligible geometries validated, all 176 tune16 candidates verified; swizzle best observed 635.768 kH/s at tile49152/block128. Shared16 627.467 kH/s and swizzle16 624.566 kH/s at tile32768/block128 (ten rounds).
+- [x] Add direct16 and swizzle_direct16 stage experiments. Initial H-prime writes directly into the first two scratch blocks; final H-prime reads the last block directly. Remove explicit 1024-byte temporary arrays in these helpers, preserving CUDA little-endian representation and baseline implementations.
+- [ ] Compile/device differential and sanitizer verification of both variants; integrate explicit provider selection and compare compiler local bytes, registers and speed. Direct byte accesses may have a different cost from staged word copies.
+- [ ] Specialize fixed-length BLAKE2b compression/H-prime and cooperative initialization/finalization; the generic BLAKE2b state remains in direct variants.
