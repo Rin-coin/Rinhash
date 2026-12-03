@@ -2,7 +2,7 @@
 
 The public C ABI supports packed arrays of 80-byte input records and 32-byte output records. The caller supplies count and byte capacities. Count zero is a successful no-op for supported backends. Overlapping buffers, insufficient capacities, null nonempty buffers, and count multiplication overflow are rejected. The implementation stages results before committing output, so errors leave output unchanged. The caller must provide valid allocated buffers of the stated sizes.
 
-AUTO selects AVX-512, then AVX2, then SSE2, then CPU_SCALAR according to build and CPU/OS support. Explicit unavailable backends return RINHASH_UNSUPPORTED_BACKEND; no silent CPU fallback is allowed. SSE2, AVX2 and AVX-512 accelerate the fixed-length BLAKE3 stage only; GPU backends remain unavailable. The original batch API remains sequential; temporary storage is 32 bytes per record plus cryptographic workspace. Split very large workloads into bounded batches. Backend IDs are reserved for future implementations, not a promise of device availability.
+AUTO selects AVX-512, then AVX2, then SSE2, then NEON, then CPU_SCALAR according to build and CPU/OS support. Explicit unavailable backends return RINHASH_UNSUPPORTED_BACKEND; no silent CPU fallback is allowed. SSE2, AVX2, AVX-512 and NEON accelerate the fixed-length BLAKE3 stage only; GPU backends remain unavailable. The original batch API remains sequential; temporary storage is 32 bytes per record plus cryptographic workspace. Split very large workloads into bounded batches. Backend IDs are reserved for future implementations, not a promise of device availability.
 
 The existing single-hash ABI and v1 digest algorithm are unchanged. Device selection and async execution are future work.
 
@@ -12,8 +12,10 @@ rinhash_compute_batch_parallel accepts an explicit worker limit from 1 to 256. O
 
 ## CPU capabilities
 
-rinhash_cpu_features reports CPU/OS usable instruction sets, not implemented backends. x86 AVX2 and AVX-512F require CPUID and OSXSAVE/XCR0 support. AVX-512F alone is not sufficient for kernels requiring other AVX-512 extensions; those must add their own checks. ARM32 detection is conservative on unsupported platforms; AArch64 assumes its supported user-space ABI. rinhash_cpu_preferred_backend returns AVX-512 when available, then AVX2, SSE2, and scalar. Batch execution resolves AUTO once and invokes the selected kernel. The single-hash reference API remains unchanged. 
+rinhash_cpu_features reports CPU/OS usable instruction sets, not implemented backends. x86 AVX2 and AVX-512F require CPUID and OSXSAVE/XCR0 support. AVX-512F alone is not sufficient for kernels requiring other AVX-512 extensions; those must add their own checks. ARM32 detection is conservative on unsupported platforms; AArch64 assumes its supported user-space ABI. rinhash_cpu_preferred_backend returns AVX-512 when available, then AVX2, SSE2, NEON, and scalar. Batch execution resolves AUTO once and invokes the selected kernel. The single-hash reference API remains unchanged. 
 
 AVX2 groups up to eight records in parallel BLAKE3 lanes; tails use zero-filled inactive lanes. OpenMP schedules groups independently. Argon2d and SHA3 remain per-record dependency calls. MSVC AVX2 builds are not enabled yet. No end-to-end speedup is asserted before benchmarking.
 
 AVX-512F groups up to sixteen records, using zero-filled inactive lanes and native rotates. Argon2d and SHA3 remain unchanged. AUTO preference is capability-based, not a measured throughput ranking. The new kernel requires validation before production use.
+
+NEON groups up to four records on supported AArch64 GNU-style compiler builds. Explicit NEON requests fail if the backend was not compiled or the CPU/OS capability is unavailable. The ARM32 and MSVC ARM64 builds remain pending; no performance or compatibility claim is made before testing.

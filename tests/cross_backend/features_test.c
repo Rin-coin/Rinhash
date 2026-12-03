@@ -11,6 +11,7 @@ int main(void) {
     CHECK(a & RINHASH_CPU_FEATURE_NEON);
 #endif
     rinhash_backend preferred=RINHASH_BACKEND_CPU_SCALAR;
+    if(rinhash_backend_available(RINHASH_BACKEND_CPU_NEON)) preferred=RINHASH_BACKEND_CPU_NEON;
     if(rinhash_backend_available(RINHASH_BACKEND_CPU_SSE2)) preferred=RINHASH_BACKEND_CPU_SSE2;
     if(rinhash_backend_available(RINHASH_BACKEND_CPU_AVX2)) preferred=RINHASH_BACKEND_CPU_AVX2;
     if(rinhash_backend_available(RINHASH_BACKEND_CPU_AVX512)) preferred=RINHASH_BACKEND_CPU_AVX512;
@@ -18,6 +19,7 @@ int main(void) {
     CHECK(rinhash_backend_available(rinhash_cpu_preferred_backend()));
     if(rinhash_backend_available(RINHASH_BACKEND_CPU_AVX2)) CHECK(a & RINHASH_CPU_FEATURE_AVX2);
     if(rinhash_backend_available(RINHASH_BACKEND_CPU_AVX512)) CHECK(a & RINHASH_CPU_FEATURE_AVX512F);
+    if(rinhash_backend_available(RINHASH_BACKEND_CPU_NEON)) CHECK(a & RINHASH_CPU_FEATURE_NEON);
     printf("CPU capability mask: 0x%lx\n",(unsigned long)a);
     return 0;
 }

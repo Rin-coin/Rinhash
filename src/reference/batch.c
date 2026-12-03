@@ -4,6 +4,10 @@
 #include <string.h>
 
 int rinhash_backend_available(rinhash_backend backend) {
+#ifdef RINHASH_HAVE_NEON
+    if(backend==RINHASH_BACKEND_CPU_NEON)
+        return (rinhash_cpu_features() & RINHASH_CPU_FEATURE_NEON)!=0;
+#endif
 #ifdef RINHASH_HAVE_AVX512
     if(backend==RINHASH_BACKEND_CPU_AVX512)
         return (rinhash_cpu_features() & RINHASH_CPU_FEATURE_AVX512F)!=0;
@@ -54,6 +58,9 @@ rinhash_status rinhash_compute_batch_parallel(rinhash_backend backend,
     if (!staged) return RINHASH_OUT_OF_MEMORY;
     int failure = RINHASH_OK;
     size_t width=1;
+#ifdef RINHASH_HAVE_NEON
+    if(backend==RINHASH_BACKEND_CPU_NEON) width=4;
+#endif
 #ifdef RINHASH_HAVE_AVX512
     if(backend==RINHASH_BACKEND_CPU_AVX512) width=16;
 #endif
@@ -68,6 +75,12 @@ rinhash_status rinhash_compute_batch_parallel(rinhash_backend backend,
     for(size_t g=0;g<groups;g++) {
         size_t i=g*width;
         int result;
+#ifdef RINHASH_HAVE_NEON
+        if(backend==RINHASH_BACKEND_CPU_NEON) {
+            size_t n=count-i<width?count-i:width;
+            result=rh_neon_group(inputs+i*RINHASH_INPUT_SIZE,n,staged+i*RINHASH_HASH_SIZE);
+        } else
+#endif
 #ifdef RINHASH_HAVE_AVX512
         if(backend==RINHASH_BACKEND_CPU_AVX512) {
             size_t n=count-i<width?count-i:width;

@@ -14,4 +14,7 @@ rinhash_status rh_avx2_group(const uint8_t *input,size_t count,uint8_t *out);
 #ifdef RINHASH_HAVE_AVX512
 rinhash_status rh_avx512_group(const uint8_t *input,size_t count,uint8_t *out);
 #endif
+#ifdef RINHASH_HAVE_NEON
+rinhash_status rh_neon_group(const uint8_t *input,size_t count,uint8_t *out);
+#endif
 #endif

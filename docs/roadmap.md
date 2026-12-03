@@ -9,7 +9,8 @@
 - [x] Native SSE2 fixed-length BLAKE3 stage and batch dispatch (execution and performance validation pending)
 - [x] Eight-lane AVX2 BLAKE3 stage and grouped batch dispatch (execution and performance validation pending)
 - [x] Sixteen-lane AVX-512F BLAKE3 stage and grouped batch dispatch (execution and performance validation pending)
-- [ ] Native SIMD Argon2d and SHA3 stages; NEON backend
+- [x] Four-lane AArch64 NEON BLAKE3 stage and grouped batch dispatch (execution and performance validation pending)
+- [ ] Native SIMD Argon2d and SHA3 stages; ARM32 and MSVC ARM64 NEON build support
 - [ ] CUDA, HIP, OpenCL, Vulkan and Metal backends
 - [x] Common batch ABI, scalar dispatch and capacity/overflow/error handling (new tests written; execution pending)
 - [x] Optional OpenMP CPU batch dispatch and explicit worker limit (tests written; execution pending)

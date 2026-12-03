@@ -21,6 +21,7 @@ int main(int argc,char **argv) {
         if(strcmp(argv[2],"sse2")==0) backend=RINHASH_BACKEND_CPU_SSE2;
         else if(strcmp(argv[2],"avx2")==0) backend=RINHASH_BACKEND_CPU_AVX2;
         else if(strcmp(argv[2],"avx512")==0) backend=RINHASH_BACKEND_CPU_AVX512;
+        else if(strcmp(argv[2],"neon")==0) backend=RINHASH_BACKEND_CPU_NEON;
         else return 2;
         if(!rinhash_backend_available(backend)) return 77;
     }

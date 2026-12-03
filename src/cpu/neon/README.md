@@ -1,2 +1,2 @@
-# cpu/neon
-Reserved for native implementation; not implemented or enabled.
+# NEON backend
+Four independent fixed-header BLAKE3 lanes using ARM Advanced SIMD. Partial groups are zero padded without reading inactive records. Argon2d and SHA3 remain per-record dependency calls. AArch64 GCC/Clang (including AppleClang) builds only initially, subject to compiler probe. ARM32, MSVC ARM64, execution and performance validation remain pending. Disable with RINHASH_ENABLE_NEON=OFF.
