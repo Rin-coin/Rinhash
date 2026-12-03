@@ -6,8 +6,9 @@ int rh_digest_equal32(const uint8_t a[32],const uint8_t b[32]);
 int rh_blake2b(const uint8_t *input,size_t len,uint8_t *out,size_t n);
 int rh_argon_hprime(const uint8_t *input,size_t len,uint8_t *out,size_t n);
 int rh_blake3_native80(const uint8_t input[80],uint8_t out[32]);
-void rh_blake3_oracle(const uint8_t *input,size_t len,uint8_t out[32]);
-void rh_blake3(const uint8_t *input, size_t len, uint8_t out[32]);
+int rh_blake3_oracle_available(void);
+int rh_blake3_oracle(const uint8_t *input,size_t len,uint8_t out[32]);
+int rh_blake3(const uint8_t *input, size_t len, uint8_t out[32]);
 typedef struct rh_argon_workspace {
     uint8_t *memory;
     size_t capacity;

@@ -32,7 +32,8 @@
 - [x] Optional libargon2 build dependency with explicit native-only configuration and oracle-aware tests (execution pending)
 - [x] Internal explicit memory wipe and fixed-work digest equality, replacing OpenSSL utility calls (implementation and tests added; execution and machine-code audit pending)
 - [x] Make OpenSSL SHA3 oracle optional and retain independent validation (implementation and tests added; execution pending)
-- [ ] Make upstream BLAKE3 oracle optional and validate dependency-free configuration
+- [x] Make upstream BLAKE3 oracle optional and add standalone CPU build configuration (implementation and tests added; execution pending)
+- [ ] Execute standalone CPU build, legacy consensus suite and linkage audit; compare provider-enabled configuration
 - [ ] ARM32 and MSVC ARM64 NEON build support
 - [ ] CUDA, HIP, OpenCL, Vulkan and Metal backends
 - [x] Common batch ABI, scalar dispatch and capacity/overflow/error handling (executed Linux x86_64 2026-12-03)

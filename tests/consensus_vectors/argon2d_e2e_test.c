@@ -34,8 +34,7 @@ int main(int argc,char **argv) {
            !decode(line,80,input) || !decode(line+161,32,expected)) {
             fprintf(stderr,"Malformed vector %zu\n",count); status=1; break;
         }
-        rh_blake3(input,80,first);
-        if(!rh_argon2d_native(first,second) || !rh_sha3(second,out) ||
+        if(!rh_blake3(input,80,first) || !rh_argon2d_native(first,second) || !rh_sha3(second,out) ||
            memcmp(out,expected,32)!=0) {
             fprintf(stderr,"End-to-end native mismatch at vector %zu\n",count);
             status=1; break;

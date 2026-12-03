@@ -11,3 +11,20 @@ The native Argon2d workspace and public digest verification no longer call OpenS
 
 ## Optional OpenSSL
 Set RINHASH_ENABLE_OPENSSL=OFF and RINHASH_USE_NATIVE_SHA3=ON together to omit OpenSSL discovery, headers and linkage. Invalid combinations are rejected at configure time. The default remains OpenSSL enabled and native SHA3 off. Independent OpenSSL-only differential tests skip when disabled; SIMD and dispatch tests use native scalar as their baseline. Legacy consensus vectors remain independent checks. Upstream BLAKE3 is still mandatory; libargon2 is separately optional. New build configurations and tests remain unexecuted.
+
+## Optional upstream BLAKE3 and standalone CPU configuration
+Set RINHASH_ENABLE_UPSTREAM_BLAKE3=OFF and RINHASH_USE_NATIVE_BLAKE3=ON together. No FetchContent download, upstream C compilation, headers or linkage are required in that configuration. Internal BLAKE3 returns explicit success/failure; unsupported lengths fail without writing output when the oracle is absent. Public RinHash ABI and fixed input length remain unchanged.
+
+All three external crypto providers can now be disabled together:
+
+```sh
+cmake -S . -B build-standalone -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \\
+  -DRINHASH_ENABLE_UPSTREAM_BLAKE3=OFF -DRINHASH_USE_NATIVE_BLAKE3=ON \\
+  -DRINHASH_ENABLE_LIBARGON2=OFF -DRINHASH_USE_NATIVE_ARGON2D=ON \\
+  -DRINHASH_ENABLE_OPENSSL=OFF -DRINHASH_USE_NATIVE_SHA3=ON \\
+  -DRINHASH_ENABLE_OPENMP=OFF
+cmake --build build-standalone --parallel
+ctest --test-dir build-standalone --output-on-failure
+```
+
+OpenMP is separately optional. The default provider-enabled configuration remains unchanged. Oracle-only tests skip explicitly when unavailable; legacy vectors and cross-backend checks remain enabled. Standalone build, linkage audit and test execution are pending.
