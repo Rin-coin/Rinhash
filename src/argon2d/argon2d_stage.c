@@ -2,7 +2,6 @@
 #ifdef RINHASH_HAVE_LIBARGON2
 #include <argon2.h>
 #endif
-#include <openssl/crypto.h>
 #include <stdlib.h>
 #include <string.h>
 #if defined(_MSC_VER)
@@ -17,14 +16,17 @@ void rh_argon_workspace_begin(rh_argon_workspace *ws) {
 }
 void rh_argon_workspace_end(rh_argon_workspace *ws) {
     active=ws->previous;
-    if(ws->memory) OPENSSL_cleanse(ws->memory,ws->capacity);
-    free(ws->memory); ws->memory=NULL; ws->capacity=0;
+    if(ws->memory) rh_secure_zero(ws->memory,ws->capacity);
+    free(ws->memory); ws->memory=NULL; ws->capacity=0; ws->leased=0; ws->previous=NULL;
 }
 static int acquire(uint8_t **memory,size_t bytes) {
     if(!active || active->leased || !memory || !bytes) return -1;
     if(active->capacity<bytes) {
-        void *p=realloc(active->memory,bytes);
+        /* Allocate first, preserving the old workspace if allocation fails. */
+        uint8_t *p=malloc(bytes);
         if(!p) return -1;
+        if(active->memory) rh_secure_zero(active->memory,active->capacity);
+        free(active->memory);
         active->memory=p; active->capacity=bytes;
     }
     *memory=active->memory; active->leased=1;
@@ -32,7 +34,10 @@ static int acquire(uint8_t **memory,size_t bytes) {
 }
 static void release(uint8_t *memory,size_t bytes) {
     (void)bytes;
-    if(active && memory==active->memory) active->leased=0;
+    if(active && memory==active->memory) {
+        rh_secure_zero(memory,active->capacity);
+        active->leased=0;
+    }
 }
 /* Native allocation uses the same thread-local scope as libargon2. */
 uint8_t *rh_argon_scratch_acquire(size_t bytes) {
@@ -42,9 +47,8 @@ uint8_t *rh_argon_scratch_acquire(size_t bytes) {
 }
 void rh_argon_scratch_release(uint8_t *p,size_t bytes) {
     if(!p) return;
-    OPENSSL_cleanse(p,bytes);
     if(active && active->memory==p) release(p,bytes);
-    else free(p);
+    else {rh_secure_zero(p,bytes);free(p);}
 }
 int rh_argon2d_oracle_available(void) {
 #ifdef RINHASH_HAVE_LIBARGON2
@@ -72,7 +76,9 @@ int rh_argon2d_oracle(const uint8_t input[32], uint8_t out[32]) {
     ctx.allocate_cbk=acquire; ctx.free_cbk=release;
     ctx.flags=ARGON2_DEFAULT_FLAGS;
     int result=argon2_ctx(&ctx,Argon2_d);
-    if(active->leased) { active->leased=0; return 0; }
+    rh_secure_zero(password,sizeof password);
+    rh_secure_zero(salt_copy,sizeof salt_copy);
+    if(active->leased) { release(active->memory,active->capacity); return 0; }
     return result==ARGON2_OK;
 #else
     (void)input;(void)out;

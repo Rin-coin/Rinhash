@@ -1,6 +1,5 @@
 /* Fixed RinHash v1 Argon2d, based on RFC 9106. */
 #include "internal.h"
-#include <openssl/crypto.h>
 #include <stdlib.h>
 #include <string.h>
 typedef struct { uint64_t w[128]; } block;
@@ -81,12 +80,12 @@ static int native_impl(const uint8_t input[32],uint8_t out[32],rh_argon_permute_
     put32(&p,32);memcpy(p,input,32);p+=32;
     put32(&p,sizeof salt-1);memcpy(p,salt,sizeof salt-1);p+=sizeof salt-1;
     put32(&p,0);put32(&p,0);
-    if(!rh_blake2b(params,sizeof params,seed,64)) {OPENSSL_cleanse(params,sizeof params);return 0;}
+    if(!rh_blake2b(params,sizeof params,seed,64)) {rh_secure_zero(params,sizeof params);rh_secure_zero(seed,sizeof seed);return 0;}
     block *memory=(block *)rh_argon_scratch_acquire(64*sizeof *memory);
-    if(!memory) { OPENSSL_cleanse(params,sizeof params); OPENSSL_cleanse(seed,sizeof seed); return 0; }
+    if(!memory) { rh_secure_zero(params,sizeof params); rh_secure_zero(seed,sizeof seed); return 0; }
     for(unsigned i=0;i<2;i++) {
         p=seed+64;put32(&p,i);put32(&p,0);
-        if(!rh_argon_hprime(seed,sizeof seed,bytes,sizeof bytes)) {rh_argon_scratch_release((uint8_t *)memory,64*sizeof *memory);OPENSSL_cleanse(seed,sizeof seed);OPENSSL_cleanse(params,sizeof params);return 0;}
+        if(!rh_argon_hprime(seed,sizeof seed,bytes,sizeof bytes)) {rh_argon_scratch_release((uint8_t *)memory,64*sizeof *memory);rh_secure_zero(seed,sizeof seed);rh_secure_zero(params,sizeof params);rh_secure_zero(bytes,sizeof bytes);return 0;}
         for(unsigned j=0;j<128;j++) memory[i].w[j]=load64(bytes+8*j);
     }
     for(unsigned pass=0;pass<2;pass++) for(unsigned slice=0;slice<4;slice++) {
@@ -100,7 +99,7 @@ static int native_impl(const uint8_t input[32],uint8_t out[32],rh_argon_permute_
     for(unsigned j=0;j<128;j++) store64(bytes+8*j,memory[63].w[j]);
     int ok=rh_argon_hprime(bytes,sizeof bytes,out,32);
     rh_argon_scratch_release((uint8_t *)memory,64*sizeof *memory);
-    OPENSSL_cleanse(seed,sizeof seed);OPENSSL_cleanse(bytes,sizeof bytes);OPENSSL_cleanse(params,sizeof params);
+    rh_secure_zero(seed,sizeof seed);rh_secure_zero(bytes,sizeof bytes);rh_secure_zero(params,sizeof params);
     return ok;
 }
 

@@ -16,7 +16,7 @@ FetchContent_GetProperties(blake3)
 if(NOT blake3_POPULATED)
   FetchContent_Populate(blake3)
 endif()
-add_library(rinhash STATIC src/reference/rinhash.c src/reference/batch.c src/cpu/scalar/scalar.c src/cpu/features.c
+add_library(rinhash STATIC src/reference/rinhash.c src/reference/memory.c src/reference/batch.c src/cpu/scalar/scalar.c src/cpu/features.c
   src/blake3/blake3_stage.c src/blake3/native.c src/argon2d/argon2d_stage.c src/argon2d/blake2b.c src/argon2d/native.c src/sha3/sha3_stage.c src/sha3/native.c
   ${blake3_SOURCE_DIR}/c/blake3.c ${blake3_SOURCE_DIR}/c/blake3_dispatch.c
   ${blake3_SOURCE_DIR}/c/blake3_portable.c)
@@ -363,4 +363,11 @@ if(BUILD_TESTING)
   target_link_libraries(rinhash_argon2d_no_oracle_test PRIVATE rinhash)
   add_test(NAME rinhash_argon2d_no_oracle COMMAND rinhash_argon2d_no_oracle_test)
   set_tests_properties(rinhash_argon2d_no_oracle PROPERTIES SKIP_RETURN_CODE 77)
+endif()
+
+if(BUILD_TESTING)
+  add_executable(rinhash_memory_test tests/cross_backend/memory_test.c)
+  target_include_directories(rinhash_memory_test PRIVATE src/reference)
+  target_link_libraries(rinhash_memory_test PRIVATE rinhash)
+  add_test(NAME rinhash_memory COMMAND rinhash_memory_test)
 endif()

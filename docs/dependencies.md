@@ -5,3 +5,6 @@ Native scalar BLAKE3 (fixed 80 bytes), fixed-parameter Argon2d and fixed-32-byte
 
 ## Optional libargon2
 Set RINHASH_ENABLE_LIBARGON2=OFF and RINHASH_USE_NATIVE_ARGON2D=ON together to omit libargon2 headers and linkage. Incompatible configurations are rejected during CMake configure. The default remains libargon2 enabled and native Argon2d off. Independent oracle-only tests explicitly skip without libargon2; workspace, permutation, dispatch and legacy consensus tests remain enabled, with native scalar as the comparison baseline where necessary. OpenSSL and upstream BLAKE3 are still required. Build and execution of the new configuration are pending.
+
+## Internal memory helpers
+The native Argon2d workspace and public digest verification no longer call OpenSSL_cleanse or CRYPTO_memcmp. Internal C11 helpers use volatile unsigned-char stores and fixed-length full-input comparison. Workspace growth allocates a replacement before wiping and freeing the old allocation; release wipes the full leased capacity. The helpers do not promise wiping compiler-generated register or stack copies, and constant-time machine-code behavior needs compiler/target review. OpenSSL is still required for the SHA3 oracle/default stage. New tests and performance measurements remain pending.
