@@ -46,13 +46,28 @@ static void compress(uint32_t cv[8],const uint8_t block[64],unsigned len,unsigne
     a=_mm_xor_si128(a,c);b=_mm_xor_si128(b,d);
     memcpy(cv,&a,16);memcpy(cv+4,&b,16);
 }
-rinhash_status rh_sse2(const uint8_t input[80],uint8_t out[32]) {
-    uint32_t cv[8];uint8_t tail[64]={0},first[32],second[32];
+static int first_two_stages(const uint8_t input[80],uint8_t second[32]) {
+    uint32_t cv[8];uint8_t tail[64]={0},first[32];
     memcpy(cv,iv,sizeof cv);
     compress(cv,input,64,1u); /* CHUNK_START */
     memcpy(tail,input+64,16);
     compress(cv,tail,16,2u|8u); /* CHUNK_END | ROOT */
     for(unsigned i=0;i<8;i++) store32(first+4*i,cv[i]);
-    if(!rh_argon2d_for_backend(RINHASH_BACKEND_CPU_SSE2,first,second)||!rh_sha3(second,out)) return RINHASH_CRYPTO_ERROR;
+    return rh_argon2d_for_backend(RINHASH_BACKEND_CPU_SSE2,first,second);
+}
+rinhash_status rh_sse2(const uint8_t input[80],uint8_t out[32]) {
+    uint8_t second[32];
+    if(!first_two_stages(input,second)||!rh_sha3(second,out))return RINHASH_CRYPTO_ERROR;
+    return RINHASH_OK;
+}
+rinhash_status rh_sse2_group(const uint8_t *input,size_t count,uint8_t *out) {
+    if(!input||!out||count==0||count>2)return RINHASH_INVALID_ARGUMENT;
+    uint8_t second[64];
+    for(size_t i=0;i<count;i++)if(!first_two_stages(input+80*i,second+32*i))return RINHASH_CRYPTO_ERROR;
+#if defined(RINHASH_USE_NATIVE_SHA3) && defined(RINHASH_USE_SHA3_SSE2)
+    if(!rh_sha3_sse2_group(second,count,out))return RINHASH_CRYPTO_ERROR;
+#else
+    for(size_t i=0;i<count;i++)if(!rh_sha3(second+32*i,out+32*i))return RINHASH_CRYPTO_ERROR;
+#endif
     return RINHASH_OK;
 }
