@@ -58,6 +58,7 @@ int rh_sha3_avx512_group(const uint8_t *input,size_t count,uint8_t *out);
 int rh_sha3_neon_group(const uint8_t *input,size_t count,uint8_t *out);
 #endif
 int rh_sha3_native(const uint8_t input[32],uint8_t out[32]);
+int rh_sha3_oracle_available(void);
 int rh_sha3_oracle(const uint8_t input[32],uint8_t out[32]);
 size_t rh_sha3_group_width(rinhash_backend backend);
 int rh_sha3_group_for_backend(rinhash_backend backend,const uint8_t *input,size_t count,uint8_t *out);

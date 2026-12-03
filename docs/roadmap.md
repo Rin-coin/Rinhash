@@ -31,7 +31,7 @@
 - [x] Fixed-80-byte native scalar BLAKE3, upstream oracle and fully native end-to-end test (execution pending)
 - [x] Optional libargon2 build dependency with explicit native-only configuration and oracle-aware tests (execution pending)
 - [x] Internal explicit memory wipe and fixed-work digest equality, replacing OpenSSL utility calls (implementation and tests added; execution and machine-code audit pending)
-- [ ] Make OpenSSL SHA3 oracle optional and retain independent validation
+- [x] Make OpenSSL SHA3 oracle optional and retain independent validation (implementation and tests added; execution pending)
 - [ ] Make upstream BLAKE3 oracle optional and validate dependency-free configuration
 - [ ] ARM32 and MSVC ARM64 NEON build support
 - [ ] CUDA, HIP, OpenCL, Vulkan and Metal backends

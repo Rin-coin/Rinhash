@@ -8,3 +8,6 @@ Set RINHASH_ENABLE_LIBARGON2=OFF and RINHASH_USE_NATIVE_ARGON2D=ON together to o
 
 ## Internal memory helpers
 The native Argon2d workspace and public digest verification no longer call OpenSSL_cleanse or CRYPTO_memcmp. Internal C11 helpers use volatile unsigned-char stores and fixed-length full-input comparison. Workspace growth allocates a replacement before wiping and freeing the old allocation; release wipes the full leased capacity. The helpers do not promise wiping compiler-generated register or stack copies, and constant-time machine-code behavior needs compiler/target review. OpenSSL is still required for the SHA3 oracle/default stage. New tests and performance measurements remain pending.
+
+## Optional OpenSSL
+Set RINHASH_ENABLE_OPENSSL=OFF and RINHASH_USE_NATIVE_SHA3=ON together to omit OpenSSL discovery, headers and linkage. Invalid combinations are rejected at configure time. The default remains OpenSSL enabled and native SHA3 off. Independent OpenSSL-only differential tests skip when disabled; SIMD and dispatch tests use native scalar as their baseline. Legacy consensus vectors remain independent checks. Upstream BLAKE3 is still mandatory; libargon2 is separately optional. New build configurations and tests remain unexecuted.

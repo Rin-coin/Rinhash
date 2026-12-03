@@ -2,10 +2,14 @@
 #include <stdio.h>
 #include <string.h>
 #define CHECK(x) do{if(!(x)){fprintf(stderr,"line %d\n",__LINE__);return 1;}}while(0)
+static int baseline(const uint8_t input[32],uint8_t out[32]){
+    if(rh_sha3_oracle_available())return rh_sha3_oracle(input,out);
+    return rh_sha3_native(input,out);
+}
 int main(void){
     uint8_t input[19*32],expected[19*32],actual[19*32];
     for(size_t i=0;i<sizeof input;i++)input[i]=(uint8_t)(i*31+i/32);
-    for(size_t i=0;i<19;i++)CHECK(rh_sha3_oracle(input+i*32,expected+i*32));
+    for(size_t i=0;i<19;i++)CHECK(baseline(input+i*32,expected+i*32));
     const rinhash_backend backends[]={RINHASH_BACKEND_AUTO,RINHASH_BACKEND_CPU_SCALAR,RINHASH_BACKEND_CPU_SSE2,RINHASH_BACKEND_CPU_AVX2,RINHASH_BACKEND_CPU_AVX512,RINHASH_BACKEND_CPU_NEON};
     for(size_t j=0;j<sizeof backends/sizeof backends[0];j++){
         rinhash_backend b=backends[j],r=b==RINHASH_BACKEND_AUTO?rinhash_cpu_preferred_backend():b;

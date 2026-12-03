@@ -18,3 +18,6 @@ Two independent 64-bit Keccak states are processed in Advanced SIMD vectors. The
 
 ## Common grouped dispatch
 All CPU batch kernels now call rh_sha3_group_for_backend with their explicit backend. A baseline-ISA selector determines the enabled, runtime-supported group width (SSE2/NEON 2, AVX2 4, AVX-512F 8), otherwise the configured scalar or OpenSSL stage is used. AUTO resolves to the preferred CPU backend; no different SIMD ISA is substituted for an explicit request. The selector handles complete and partial groups centrally and supports exact in-place operation. Public batch atomicity remains provided by the outer staging buffer. Internal grouped dispatch is not a public API and does not promise atomic output on failure. Tests cover all widths 1–19, selector behavior, sentinels, in-place operation and invalid arguments. Execution pending.
+
+## Optional OpenSSL oracle
+RINHASH_ENABLE_OPENSSL=OFF requires RINHASH_USE_NATIVE_SHA3=ON. Oracle availability is explicit; an absent oracle returns failure without touching output. SIMD comparisons against local scalar SHA3 are not independent oracle validation. Retain OpenSSL-enabled builds in the test matrix and run committed legacy vectors in both configurations.

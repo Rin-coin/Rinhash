@@ -1,8 +1,23 @@
 #include "internal.h"
+#ifdef RINHASH_HAVE_OPENSSL
 #include <openssl/evp.h>
+#endif
+int rh_sha3_oracle_available(void){
+#ifdef RINHASH_HAVE_OPENSSL
+    return 1;
+#else
+    return 0;
+#endif
+}
 int rh_sha3_oracle(const uint8_t input[32], uint8_t out[32]) {
+#ifdef RINHASH_HAVE_OPENSSL
+    if(!input||!out)return 0;
     unsigned int len=0;
     return EVP_Digest(input, 32, out, &len, EVP_sha3_256(), NULL)==1 && len==32;
+#else
+    (void)input;(void)out;
+    return 0;
+#endif
 }
 
 int rh_sha3(const uint8_t input[32],uint8_t out[32]){
