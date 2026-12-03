@@ -11,6 +11,8 @@ rinhash_status rh_cuda_blake3_test_batch(const uint8_t *input,size_t count,uint8
  * Test-only bounds: count <=4096, input length <=1024, BLAKE2b output 1..64,
  * H-prime output 1..1024. Zero-length inputs may be NULL. */
 rinhash_status rh_cuda_blake2b_test_batch(const uint8_t *input,size_t count,size_t input_len,size_t output_len,int hprime,uint8_t *out);
+/* Fixed 32-byte input/output, up to 4096 records; tiled scratch. */
+rinhash_status rh_cuda_argon2d_test_batch(const uint8_t *input,size_t count,uint8_t *out);
 int rh_cuda_stage_test_available(void);
 #ifdef __cplusplus
 }
