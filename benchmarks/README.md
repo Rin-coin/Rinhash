@@ -295,3 +295,21 @@ comparisons), including all four block sizes for each new permutation.
 Clock skew warnings persisted.
 Direct16 and swizzle_direct16 are new stage-only experiments; performance
 and compiled resource usage are not yet measured.
+
+## Direct H-prime provider experiments
+User-reported stage correctness: all ten variants matched 771 inputs
+plus tails, 29 CTest passed, 9 skipped, zero failures (6.36 s).
+Verbose Argon2d test 0.72 s. Clock skew warnings persisted.
+
+Session/profile PERM additionally accepts direct and swizzle_direct
+(width 16 only). Compare with shared and swizzle at identical geometry.
+    ./build-cuda/rinhash_bench cuda 65536 10 1 0 session 49152 128 16 direct
+    ./build-cuda/rinhash_bench cuda 65536 5 1 0 profile 49152 128 16 swizzle_direct
+
+Full tune up to 380 candidates; tune16 up to 264; tunedirect only
+shared16, swizzle16, direct16, swizzle_direct16 (176 candidates).
+All timed and warmup digests verified against CPU. Candidate output
+includes compiled resource attributes and estimated dynamic shared size.
+    ./build-cuda/rinhash_bench cuda 65536 3 1 0 tunedirect
+No automatic default change. Direct provider builds and measurements
+remain unverified.

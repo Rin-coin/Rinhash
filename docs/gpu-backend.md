@@ -77,3 +77,10 @@ SHUFFLE16_V2 (2) and SWIZZLE16 (3) are explicit width-16 variants.
 V2 has zero dynamic permutation shared bytes; swizzle uses the shared
 allocation size. Existing enum values, defaults and struct layouts remain.
 Integrated kernels await device validation. No fallback.
+
+DIRECT16 (4) and SWIZZLE_DIRECT16 (5) require width 16, use the
+corresponding shared permutation and direct H-prime scratch I/O.
+They allocate the same global scratch and dynamic shared memory as
+their respective baseline. Existing enum values and constructors are
+unchanged. Integrated kernel compilation and device execution pending;
+no claim about actual local memory or throughput improvement.

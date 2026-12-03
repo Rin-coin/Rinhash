@@ -67,12 +67,15 @@ rinhash_status rinhash_gpu_session_create_variant(rinhash_backend backend,uint32
     size_t max_batch,size_t tile_limit,uint32_t threads_per_block,uint32_t width,rinhash_gpu_session **out);
 /* Explicit permutation implementation; legacy constructors use SHARED.
  * Non-SHARED variants require width 16. Both shuffle variants use no
- * dynamic permutation shared memory; SWIZZLE16 uses the SHARED layout size. */
+ * dynamic permutation shared memory; other variants use the SHARED size.
+ * DIRECT variants additionally select direct H-prime scratch I/O. */
 typedef enum {
     RINHASH_GPU_PERMUTATION_SHARED=0,
     RINHASH_GPU_PERMUTATION_SHUFFLE16=1,
     RINHASH_GPU_PERMUTATION_SHUFFLE16_V2=2,
-    RINHASH_GPU_PERMUTATION_SWIZZLE16=3
+    RINHASH_GPU_PERMUTATION_SWIZZLE16=3,
+    RINHASH_GPU_PERMUTATION_DIRECT16=4,
+    RINHASH_GPU_PERMUTATION_SWIZZLE_DIRECT16=5
 } rinhash_gpu_permutation;
 rinhash_status rinhash_gpu_session_create_kernel(rinhash_backend backend,uint32_t device_index,
     size_t max_batch,size_t tile_limit,uint32_t threads_per_block,uint32_t width,

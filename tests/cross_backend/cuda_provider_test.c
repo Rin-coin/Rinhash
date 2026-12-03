@@ -37,8 +37,9 @@ int main(int argc,char **argv){
         for(size_t i=sizeof expected;i<sizeof actual;i++)CHECK(actual[i]==0xa5);
         CHECK(rinhash_compute_batch_gpu(RINHASH_BACKEND_CUDA,d,NULL,0,0,NULL,0)==RINHASH_OK);
         printf("CUDA device %u (%s): 771 legacy vectors matched\n",d,info.name);
-        const uint32_t widths[]={1,4,8,16,32,16,16,16},blocks[]={32,64,128,256};
-        const char *names[]={"shared","shuffle","shuffle_v2","swizzle"};
+        const uint32_t widths[]={1,4,8,16,32,16,16,16,16,16},blocks[]={32,64,128,256};
+        const char *names[]={"shared","shuffle","shuffle_v2","swizzle","direct","swizzle_direct"};
+        unsigned shared16_tested=0,swizzle16_tested=0;
         for(size_t w=0;w<sizeof widths/sizeof widths[0];w++){
             rinhash_gpu_permutation perm=w<5?RINHASH_GPU_PERMUTATION_SHARED:(rinhash_gpu_permutation)(w-4);
             unsigned tested=0;
@@ -64,6 +65,10 @@ int main(int argc,char **argv){
                 tested++;
                 printf("CUDA device %u width %u block %u permutation %s: 771 legacy vectors matched (normal/profile)\n",d,widths[w],blocks[j],names[perm]);
             }
+            if(widths[w]==16&&perm==RINHASH_GPU_PERMUTATION_SHARED)shared16_tested=tested;
+            if(perm==RINHASH_GPU_PERMUTATION_SWIZZLE16)swizzle16_tested=tested;
+            if(perm==RINHASH_GPU_PERMUTATION_DIRECT16&&shared16_tested)CHECK(tested>0);
+            if(perm==RINHASH_GPU_PERMUTATION_SWIZZLE_DIRECT16&&swizzle16_tested)CHECK(tested>0);
             if(!tested)printf("CUDA device %u width %u permutation %s: no eligible geometry\n",d,widths[w],names[perm]);
         }
     }
@@ -72,6 +77,8 @@ int main(int argc,char **argv){
     CHECK(rinhash_gpu_session_create_kernel(RINHASH_BACKEND_CUDA,0,N,257,128,16,(rinhash_gpu_permutation)99,&invalid)==RINHASH_INVALID_ARGUMENT);
     CHECK(rinhash_gpu_session_create_kernel(RINHASH_BACKEND_CUDA,0,N,257,128,8,RINHASH_GPU_PERMUTATION_SHUFFLE16_V2,&invalid)==RINHASH_INVALID_ARGUMENT);
     CHECK(rinhash_gpu_session_create_kernel(RINHASH_BACKEND_CUDA,0,N,257,128,32,RINHASH_GPU_PERMUTATION_SWIZZLE16,&invalid)==RINHASH_INVALID_ARGUMENT);
+    CHECK(rinhash_gpu_session_create_kernel(RINHASH_BACKEND_CUDA,0,N,257,128,8,RINHASH_GPU_PERMUTATION_DIRECT16,&invalid)==RINHASH_INVALID_ARGUMENT);
+    CHECK(rinhash_gpu_session_create_kernel(RINHASH_BACKEND_CUDA,0,N,257,128,32,RINHASH_GPU_PERMUTATION_SWIZZLE_DIRECT16,&invalid)==RINHASH_INVALID_ARGUMENT);
     CHECK(invalid==NULL);
     CHECK(rinhash_compute_batch(RINHASH_BACKEND_CUDA,input,sizeof input,33,actual,sizeof actual)==RINHASH_OK);
     CHECK(memcmp(actual,expected,33*32)==0);

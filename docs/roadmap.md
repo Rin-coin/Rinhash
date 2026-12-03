@@ -380,3 +380,10 @@ CUDA-only CTest total 1.64 s. These are user-supplied execution results, not ind
 - [x] Add direct16 and swizzle_direct16 stage experiments. Initial H-prime writes directly into the first two scratch blocks; final H-prime reads the last block directly. Remove explicit 1024-byte temporary arrays in these helpers, preserving CUDA little-endian representation and baseline implementations.
 - [ ] Compile/device differential and sanitizer verification of both variants; integrate explicit provider selection and compare compiler local bytes, registers and speed. Direct byte accesses may have a different cost from staged word copies.
 - [ ] Specialize fixed-length BLAKE2b compression/H-prime and cooperative initialization/finalization; the generic BLAKE2b state remains in direct variants.
+
+### Direct H-prime provider integration
+- [x] User-reported all ten Argon2d stage variants matched 771 CPU inputs and tails (7710 base comparisons). CTest 29 passed, 9 skipped, zero failed (6.36 s); verbose Argon2d 0.72 s. Clock skew warnings persist.
+- [x] Explicit DIRECT16 and SWIZZLE_DIRECT16 fused kernels, common normal/profile paths and resource diagnostics, full legacy vector validation extension; existing defaults preserved (source implementation).
+- [x] Full tune up to 380 candidates, tune16 up to 264, tunedirect up to 176; candidate logs include registers, local bytes, active blocks, dynamic shared bytes and device buffer allocation.
+- [ ] Compile and verify integrated variants on device, compare local memory and throughput, run Compute Sanitizer.
+- [ ] Specialize fixed-length BLAKE2b/H-prime and investigate cooperative initialization/finalization based on results.

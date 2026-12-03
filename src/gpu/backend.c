@@ -100,6 +100,8 @@ rinhash_status rinhash_gpu_session_create_kernel(rinhash_backend b,uint32_t inde
     case RINHASH_GPU_PERMUTATION_SHUFFLE16:
     case RINHASH_GPU_PERMUTATION_SHUFFLE16_V2:
     case RINHASH_GPU_PERMUTATION_SWIZZLE16:
+    case RINHASH_GPU_PERMUTATION_DIRECT16:
+    case RINHASH_GPU_PERMUTATION_SWIZZLE_DIRECT16:
         if(width!=16)return RINHASH_INVALID_ARGUMENT;
         break;
     default:return RINHASH_INVALID_ARGUMENT;
