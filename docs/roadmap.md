@@ -39,12 +39,14 @@
 - [x] Common batch ABI, scalar dispatch and capacity/overflow/error handling (executed Linux x86_64 2026-12-03)
 - [x] Optional OpenMP CPU batch dispatch and explicit worker limit (executed Linux x86_64 2026-12-03, both OpenMP-on and OpenMP-off builds)
 - [x] GPU common provider dispatch, device enumeration and atomic staging API (implementation and synthetic tests added; execution pending)
-- [x] CUDA fixed-length BLAKE3 device primitive and stage-only differential test target (compilation and device execution pending)
-- [x] CUDA BLAKE2b/H-prime device primitives and bounded stage differential tests (compilation and device execution pending)
-- [x] CUDA fixed-parameter Argon2d device stage, bounded scratch tiling and differential test (compilation and device execution pending)
-- [x] CUDA fixed-length SHA3-256 / Keccak-f[1600] device stage and differential test (compilation and device execution pending)
-- [x] Experimental CUDA full device pipeline, provider registration and bounded memory tiling (implementation and public API tests added; compilation pending)
-- [ ] CUDA real device execution, full legacy consensus verification and performance validation
+- [x] CUDA fixed-length BLAKE3 device primitive and stage-only differential test target (RTX 5060 Ti user-reported execution passed; see Progress log)
+- [x] CUDA BLAKE2b/H-prime device primitives and bounded stage differential tests (RTX 5060 Ti user-reported execution passed; see Progress log)
+- [x] CUDA fixed-parameter Argon2d device stage, bounded scratch tiling and differential test (RTX 5060 Ti user-reported execution passed; see Progress log)
+- [x] CUDA fixed-length SHA3-256 / Keccak-f[1600] device stage and differential test (RTX 5060 Ti user-reported execution passed; see Progress log)
+- [x] Experimental CUDA full device pipeline, provider registration and bounded memory tiling (RTX 5060 Ti user-reported public API test passed; see Progress log)
+- [x] CUDA real device execution and full legacy consensus verification on RTX 5060 Ti (user-reported 771/771; see Progress log)
+- [ ] CUDA performance validation and other GPU generations
+- [x] Public API CPU/GPU throughput benchmark implementation (execution pending)
 - [ ] GPU memory tiling, multi-device scheduling and asynchronous execution
 - [ ] CPU parallel performance and cross-platform runtime validation
 - [ ] Cross-backend tests, differential tests, sanitizers and fuzzing (x86 cross-backend vector runs, the Argon2d differential test and an ASan/UBSan run executed clean on Linux x86_64 2026-12-03; fuzzing not done, NEON backend not executed — see Progress log)
@@ -304,3 +306,15 @@ approval to execute the twelve new commits (5a90f14a..267a3951).
 This does not establish Windows/macOS/ARM builds, NEON execution,
 GPU backends, bindings, a full benchmark suite, fuzzing, or
 production readiness.
+
+### 2026-12-03 — User-reported RTX 5060 Ti CUDA validation (WSL)
+
+The user supplied CMake/CTest console output for the CUDA-enabled standalone Release build (SM 120, all three external crypto dependencies disabled, all native stages enabled). Initial configuration failed with nvcc 12.0.140 because compute_120 was unsupported; subsequent build succeeded. The exact successful toolkit version and checkout SHA were not included in the successful log. Full suite reported 36 tests, zero failures, 3.24 s; skip count not supplied. A separate verbose CUDA run explicitly executed all five tests with no skips or failures:
+
+- Provider: NVIDIA GeForce RTX 5060 Ti, 771 legacy vectors matched, 0.39 s.
+- BLAKE3: 4096 inputs and launch tails matched CPU, 0.22 s.
+- BLAKE2b/H-prime: 14190 CPU comparisons, 0.36 s.
+- Argon2d: 771 inputs, launch and tile tails matched CPU, 0.34 s.
+- SHA3: 4096 inputs, launch tails and in-place operation matched CPU, 0.26 s.
+
+CUDA-only CTest total 1.64 s. These are user-supplied execution results, not independent reruns or throughput measurements. Native CPU comparisons in the standalone build are not independent external crypto oracles; the provider test compares committed legacy vectors. Other devices, driver combinations, larger full-provider tiles, sanitizers and performance remain unverified.

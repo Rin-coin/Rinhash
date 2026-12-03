@@ -1,0 +1,95 @@
+/* End-to-end synchronous public API benchmark, not a device-kernel timer. */
+#if !defined(_WIN32)
+#define _POSIX_C_SOURCE 200809L
+#endif
+#include "rinhash.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <errno.h>
+#include <inttypes.h>
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <time.h>
+#endif
+static double now(void){
+#ifdef _WIN32
+    LARGE_INTEGER t,f;
+    if(!QueryPerformanceFrequency(&f)||!QueryPerformanceCounter(&t))return -1;
+    return (double)t.QuadPart/(double)f.QuadPart;
+#else
+    struct timespec t;
+    if(clock_gettime(CLOCK_MONOTONIC,&t)!=0)return -1;
+    return (double)t.tv_sec+(double)t.tv_nsec/1e9;
+#endif
+}
+static const char *names[]={"auto","scalar","sse2","avx2","avx512","neon","cuda","hip","opencl","vulkan","metal"};
+static int parse(const char *s,size_t max,size_t *out){
+    if(!s||!*s)return 0;
+    for(const char *p=s;*p;p++)if(*p<'0'||*p>'9')return 0;
+    char *end;errno=0;
+    uintmax_t n=strtoumax(s,&end,10);
+    if(errno||*end||n>max)return 0;
+    *out=(size_t)n;return 1;
+}
+static int cmp(const void *a,const void *b){
+    double x=*(const double*)a,y=*(const double*)b;
+    return (x>y)-(x<y);
+}
+static rinhash_status run(rinhash_backend b,unsigned workers,uint32_t device,const uint8_t *in,size_t n,uint8_t *out){
+    if(b>=RINHASH_BACKEND_CUDA)return rinhash_compute_batch_gpu(b,device,in,n*80,n,out,n*32);
+    return rinhash_compute_batch_parallel(b,in,n*80,n,out,n*32,workers);
+}
+int main(int argc,char **argv){
+    if(argc<2||argc>6){
+        fprintf(stderr,"Usage: %s BACKEND [BATCH=4096] [ROUNDS=5] [WORKERS=1] [DEVICE=0]\n",argv[0]);return 2;
+    }
+    int b=-1;for(unsigned i=0;i<sizeof names/sizeof names[0];i++)if(!strcmp(argv[1],names[i]))b=(int)i;
+    size_t n=4096,rounds=5,workers=1,device=0;
+    if(b<0||(argc>2&&!parse(argv[2],1048576,&n))||(argc>3&&!parse(argv[3],1000,&rounds))||
+       (argc>4&&!parse(argv[4],256,&workers))||(argc>5&&!parse(argv[5],UINT32_MAX,&device))||
+       !n||!rounds||!workers||(b>=RINHASH_BACKEND_CUDA&&workers!=1)||(b<RINHASH_BACKEND_CUDA&&device)){
+        fputs("Invalid benchmark arguments\n",stderr);return 2;
+    }
+    uint8_t *in=malloc(n*80),*out=malloc(n*32),*expected=malloc(n*32);
+    double *samples=malloc(rounds*sizeof *samples);
+    int rc=1;
+    if(!in||!out||!expected||!samples){fputs("Host allocation failed\n",stderr);goto done;}
+    uint32_t s=UINT32_C(0x72696e31);
+    for(size_t i=0;i<n*80;i++){s^=s<<13;s^=s>>17;s^=s<<5;in[i]=(uint8_t)s;}
+    /* Compute the full reference batch outside the timed region. */
+    if(rinhash_compute_batch(RINHASH_BACKEND_CPU_SCALAR,in,n*80,n,expected,n*32)!=RINHASH_OK){
+        fputs("CPU reference failed\n",stderr);goto done;
+    }
+    double start=now();
+    rinhash_status status=run((rinhash_backend)b,(unsigned)workers,(uint32_t)device,in,n,out);
+    double end=now();
+    if(status!=RINHASH_OK){fprintf(stderr,"First call failed: %d\n",(int)status);goto done;}
+    if(start<0||end<=start||memcmp(out,expected,n*32)){fputs("First call timing or digest verification failed\n",stderr);goto done;}
+    double first=end-start,total=0;
+    for(size_t i=0;i<rounds;i++){
+        start=now();
+        status=run((rinhash_backend)b,(unsigned)workers,(uint32_t)device,in,n,out);
+        end=now();
+        if(status!=RINHASH_OK||start<0||end<=start||memcmp(out,expected,n*32)){
+            fprintf(stderr,"Round %zu failed (status %d)\n",i+1,(int)status);goto done;
+        }
+        samples[i]=end-start;total+=samples[i];
+    }
+    qsort(samples,rounds,sizeof *samples,cmp);
+    double median=rounds%2?samples[rounds/2]:(samples[rounds/2-1]+samples[rounds/2])/2;
+    printf("backend=%s batch=%zu rounds=%zu workers=%zu device=%zu\n",names[b],n,rounds,workers,device);
+    if(b==RINHASH_BACKEND_AUTO)printf("resolved_cpu=%s\n",names[rinhash_cpu_preferred_backend()]);
+    if(b>=RINHASH_BACKEND_CUDA){
+        rinhash_gpu_device_info info;
+        if(rinhash_gpu_get_device_info((rinhash_backend)b,(uint32_t)device,&info)==RINHASH_OK)
+            printf("gpu=%s total_memory_bytes=%" PRIu64 "\n",info.name,info.total_memory_bytes);
+    }
+    printf("first_call_ms=%.3f\nmedian_batch_ms=%.3f\nmin_batch_ms=%.3f\nmax_batch_ms=%.3f\n",first*1000,median*1000,samples[0]*1000,samples[rounds-1]*1000);
+    printf("median_hashes_per_second=%.3f\naggregate_hashes_per_second=%.3f\nverified_hashes=%" PRIuMAX "\n",
+        (double)n/median,(double)n*(double)rounds/total,(uintmax_t)n*(rounds+1));
+    rc=0;
+done:
+    free(samples);free(expected);free(out);free(in);return rc;
+}

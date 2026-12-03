@@ -17,3 +17,6 @@ The device-only rh_cuda::s3::hash32 helper uses explicit little-endian encoding,
 
 ## Full provider (experimental)
 Enable RINHASH_ENABLE_CUDA=ON to register the fused on-device pipeline. RINHASH_ENABLE_CUDA_STAGES=ON independently enables stage tests. Both default OFF. Use CMAKE_CUDA_ARCHITECTURES matching the toolkit and hardware. The provider enumerates CUDA runtime devices, supports explicit device indices, allocates bounded reusable scratch tiles, performs all cryptographic stages on the GPU and copies only final digests back. The common provider dispatcher publishes output atomically. A 771-vector public API test runs on each enumerated device. Source implementation only: compilation, real-device tests and performance validation are pending.
+
+## Validation update (2026-12-03)
+User-reported WSL RTX 5060 Ti SM 120 execution passed all five CUDA tests, including all 771 legacy vectors. See docs/roadmap.md for exact scope and limitations. Earlier pending statements describe the initial implementation. End-to-end throughput measurement is now available via the optional rinhash_bench target; no benchmark values are yet recorded.
