@@ -2,6 +2,14 @@
 #define RINHASH_INTERNAL_H
 #include "rinhash.h"
 void rh_blake3(const uint8_t *input, size_t len, uint8_t out[32]);
+typedef struct rh_argon_workspace {
+    uint8_t *memory;
+    size_t capacity;
+    int leased;
+    struct rh_argon_workspace *previous;
+} rh_argon_workspace;
+void rh_argon_workspace_begin(rh_argon_workspace *ws);
+void rh_argon_workspace_end(rh_argon_workspace *ws);
 int rh_argon2d(const uint8_t input[32], uint8_t out[32]);
 int rh_sha3(const uint8_t input[32], uint8_t out[32]);
 rinhash_status rh_scalar(const uint8_t input[80], uint8_t out[32]);

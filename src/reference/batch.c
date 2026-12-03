@@ -70,7 +70,13 @@ rinhash_status rinhash_compute_batch_parallel(rinhash_backend backend,
     size_t groups=count/width+(count%width!=0);
     if(workers>groups) workers=(unsigned)groups;
 #ifdef RINHASH_HAVE_OPENMP
-    #pragma omp parallel for if(workers > 1) num_threads(workers) schedule(static) reduction(max:failure)
+    #pragma omp parallel if(workers > 1) num_threads(workers) reduction(max:failure)
+#endif
+    {
+    rh_argon_workspace workspace;
+    rh_argon_workspace_begin(&workspace);
+#ifdef RINHASH_HAVE_OPENMP
+    #pragma omp for schedule(static)
 #endif
     for(size_t g=0;g<groups;g++) {
         size_t i=g*width;
@@ -95,6 +101,8 @@ rinhash_status rinhash_compute_batch_parallel(rinhash_backend backend,
 #endif
         result=compute(inputs+i*RINHASH_INPUT_SIZE,staged+i*RINHASH_HASH_SIZE);
         if (result > failure) failure = result;
+    }
+    rh_argon_workspace_end(&workspace);
     }
     rinhash_status status = (rinhash_status)failure;
     if (status == RINHASH_OK) memcpy(outputs, staged, out_len);

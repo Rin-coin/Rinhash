@@ -1,7 +1,52 @@
 #include "internal.h"
 #include <argon2.h>
+#include <stdlib.h>
+#include <string.h>
+#if defined(_MSC_VER)
+#define RH_TLS __declspec(thread)
+#else
+#define RH_TLS _Thread_local
+#endif
+static RH_TLS rh_argon_workspace *active;
+void rh_argon_workspace_begin(rh_argon_workspace *ws) {
+    ws->memory=NULL; ws->capacity=0; ws->leased=0;
+    ws->previous=active; active=ws;
+}
+void rh_argon_workspace_end(rh_argon_workspace *ws) {
+    active=ws->previous;
+    free(ws->memory); ws->memory=NULL; ws->capacity=0;
+}
+static int acquire(uint8_t **memory,size_t bytes) {
+    if(!active || active->leased || !memory || !bytes) return -1;
+    if(active->capacity<bytes) {
+        void *p=realloc(active->memory,bytes);
+        if(!p) return -1;
+        active->memory=p; active->capacity=bytes;
+    }
+    *memory=active->memory; active->leased=1;
+    return 0;
+}
+static void release(uint8_t *memory,size_t bytes) {
+    (void)bytes;
+    if(active && memory==active->memory) active->leased=0;
+}
 int rh_argon2d(const uint8_t input[32], uint8_t out[32]) {
-    static const uint8_t salt[] = "RinCoinSalt";
-    return argon2_hash(2, 64, 1, input, 32, salt, sizeof salt-1, out, 32,
-        NULL, 0, Argon2_d, ARGON2_VERSION_13) == ARGON2_OK;
+    static const uint8_t salt[]="RinCoinSalt";
+    if(!active)
+        return argon2_hash(2,64,1,input,32,salt,sizeof salt-1,out,32,NULL,0,Argon2_d,ARGON2_VERSION_13)==ARGON2_OK;
+    uint8_t password[32], salt_copy[sizeof salt-1];
+    memcpy(password,input,sizeof password);
+    memcpy(salt_copy,salt,sizeof salt_copy);
+    argon2_context ctx;
+    memset(&ctx,0,sizeof ctx);
+    ctx.out=out; ctx.outlen=32;
+    ctx.pwd=password; ctx.pwdlen=32;
+    ctx.salt=salt_copy; ctx.saltlen=sizeof salt_copy;
+    ctx.t_cost=2; ctx.m_cost=64; ctx.lanes=1; ctx.threads=1;
+    ctx.version=ARGON2_VERSION_13;
+    ctx.allocate_cbk=acquire; ctx.free_cbk=release;
+    ctx.flags=ARGON2_DEFAULT_FLAGS;
+    int result=argon2_ctx(&ctx,Argon2_d);
+    if(active->leased) { active->leased=0; return 0; }
+    return result==ARGON2_OK;
 }

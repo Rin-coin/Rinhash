@@ -19,3 +19,7 @@ AVX2 groups up to eight records in parallel BLAKE3 lanes; tails use zero-filled 
 AVX-512F groups up to sixteen records, using zero-filled inactive lanes and native rotates. Argon2d and SHA3 remain unchanged. AUTO preference is capability-based, not a measured throughput ranking. The new kernel requires validation before production use.
 
 NEON groups up to four records on supported AArch64 GNU-style compiler builds. Explicit NEON requests fail if the backend was not compiled or the CPU/OS capability is unavailable. The ARM32 and MSVC ARM64 builds remain pending; no performance or compatibility claim is made before testing.
+
+## Argon2d workspace lifetime
+
+Each CPU batch worker opens a thread-local workspace scope. libargon2 allocation callbacks retain its scratch allocation between records and release it when the worker leaves the batch. Nested scopes restore the previous scope. The single-hash reference path outside a scope still calls argon2_hash. Each active worker uses approximately 64 KiB of Argon2d scratch plus other stage state; memory is not retained across batches. The dependency's normal memory clearing remains enabled. Allocation or crypto errors prevent staged output publication. This is an allocation optimization, not a replacement for native Argon2d or a measured speedup.
