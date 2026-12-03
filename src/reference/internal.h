@@ -15,6 +15,12 @@ void rh_argon_workspace_end(rh_argon_workspace *ws);
 uint8_t *rh_argon_scratch_acquire(size_t bytes);
 void rh_argon_scratch_release(uint8_t *p,size_t bytes);
 int rh_argon2d_oracle(const uint8_t input[32],uint8_t out[32]);
+typedef void (*rh_argon_permute_fn)(uint64_t v[16]);
+void rh_argon_permute_scalar(uint64_t v[16]);
+#ifdef RINHASH_HAVE_SSE2
+void rh_argon_permute_sse2(uint64_t v[16]);
+#endif
+int rh_argon2d_native_with_permute(const uint8_t input[32],uint8_t out[32],rh_argon_permute_fn permute);
 int rh_argon2d_native(const uint8_t input[32],uint8_t out[32]);
 int rh_argon2d(const uint8_t input[32], uint8_t out[32]);
 int rh_sha3(const uint8_t input[32], uint8_t out[32]);

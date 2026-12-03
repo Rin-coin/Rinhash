@@ -24,13 +24,13 @@ static void g(uint64_t *a,uint64_t *b,uint64_t *c,uint64_t *d) {
     *a=blamka(*a,*b); *d=rotr(*d^*a,16);
     *c=blamka(*c,*d); *b=rotr(*b^*c,63);
 }
-static void permute(uint64_t v[16]) {
+void rh_argon_permute_scalar(uint64_t v[16]) {
     g(v,v+4,v+8,v+12);g(v+1,v+5,v+9,v+13);
     g(v+2,v+6,v+10,v+14);g(v+3,v+7,v+11,v+15);
     g(v,v+5,v+10,v+15);g(v+1,v+6,v+11,v+12);
     g(v+2,v+7,v+8,v+13);g(v+3,v+4,v+9,v+14);
 }
-static void fill(const block *prev,const block *ref,block *dst,int xor_old) {
+static void fill(const block *prev,const block *ref,block *dst,int xor_old,rh_argon_permute_fn permute) {
     block r,z;
     for(unsigned i=0;i<128;i++) r.w[i]=prev->w[i]^ref->w[i];
     z=r;
@@ -55,11 +55,11 @@ static unsigned reference_index(unsigned pass,unsigned slice,unsigned index,uint
     uint32_t relative=area-1-(uint32_t)(((uint64_t)area*x)>>32);
     return (start+relative)%64;
 }
-int rh_argon2d_native(const uint8_t input[32],uint8_t out[32]) {
+int rh_argon2d_native_with_permute(const uint8_t input[32],uint8_t out[32],rh_argon_permute_fn permute) {
     static const uint8_t salt[]="RinCoinSalt";
     uint8_t params[24+4+32+4+sizeof salt-1+8],seed[72],bytes[1024];
     uint8_t *p=params;
-    if(!input||!out) return 0;
+    if(!input||!out||!permute) return 0;
     put32(&p,1);put32(&p,32);put32(&p,64);put32(&p,2);
     put32(&p,0x13);put32(&p,0);
     put32(&p,32);memcpy(p,input,32);p+=32;
@@ -78,7 +78,7 @@ int rh_argon2d_native(const uint8_t input[32],uint8_t out[32]) {
         for(unsigned i=first;i<16;i++) {
             unsigned current=slice*16+i,prev=(current+63)%64;
             unsigned ref=reference_index(pass,slice,i,(uint32_t)memory[prev].w[0]);
-            fill(memory+prev,memory+ref,memory+current,pass!=0);
+            fill(memory+prev,memory+ref,memory+current,pass!=0,permute);
         }
     }
     for(unsigned j=0;j<128;j++) store64(bytes+8*j,memory[63].w[j]);
@@ -86,4 +86,12 @@ int rh_argon2d_native(const uint8_t input[32],uint8_t out[32]) {
     rh_argon_scratch_release((uint8_t *)memory,64*sizeof *memory);
     OPENSSL_cleanse(seed,sizeof seed);OPENSSL_cleanse(bytes,sizeof bytes);OPENSSL_cleanse(params,sizeof params);
     return ok;
+}
+
+int rh_argon2d_native(const uint8_t input[32],uint8_t out[32]) {
+#if defined(RINHASH_HAVE_SSE2) && defined(RINHASH_USE_ARGON2D_SSE2)
+    if(rinhash_cpu_features() & RINHASH_CPU_FEATURE_SSE2)
+        return rh_argon2d_native_with_permute(input,out,rh_argon_permute_sse2);
+#endif
+    return rh_argon2d_native_with_permute(input,out,rh_argon_permute_scalar);
 }

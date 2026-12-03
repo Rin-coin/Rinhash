@@ -13,3 +13,7 @@ native.c implements H0, two initial 1024-byte blocks, BlaMka row/column permutat
 ## Opt-in dispatch and shared scratch
 
 Configure with -DRINHASH_USE_NATIVE_ARGON2D=ON to route the public CPU hash pipeline through native Argon2d. Default remains libargon2 until the new configuration is validated. Native scratch uses the existing per-worker thread-local scope, or malloc outside a scope, and is cleansed before release in either case. The direct libargon2 oracle is retained for differential tests even in native-enabled builds, avoiding self-comparison. Workspace tests check reuse and zeroization. Run the complete CTest suite in both configurations; this change has not itself been executed or benchmarked.
+
+## SSE2 BlaMka permutation
+
+The SSE2 kernel computes two independent 64-bit G operations at once using unsigned low-32-bit products, modular additions and rotates. Native Argon2d chooses its permutation once per hash. Configure both RINHASH_USE_NATIVE_ARGON2D=ON and RINHASH_USE_ARGON2D_SSE2=ON to enable it in public CPU hashing. If SSE2 is unavailable, native scalar permutation is used. This internal stage selection is independent of the requested BLAKE3 batch backend; it does not change the existing public backend IDs. Both flags default OFF pending validation. The test compares 4096 permutations and 771 complete Argon2d stages against native scalar and libargon2. Tests and performance measurements are pending for this change.
