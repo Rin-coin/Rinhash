@@ -3,6 +3,7 @@
 #include "argon2d.cuh"
 #include "sha3.cuh"
 #include <string.h>
+#include <new>
 namespace {
 constexpr size_t scratch_per_record=64*sizeof(rh_cuda::a2::block);
 constexpr size_t bytes_per_record=scratch_per_record+80+32;
@@ -89,3 +90,93 @@ static rinhash_status compute(uint32_t index,const uint8_t *input,size_t count,u
 }
 }
 extern "C" const rh_gpu_provider rh_cuda_provider={count,info,compute};
+
+namespace {
+struct session_state {
+    uint32_t index;
+    size_t tile;
+    cudaStream_t stream;
+    uint8_t *di,*dout;
+    rh_cuda::a2::block *scratch;
+};
+static void release(session_state *p,rinhash_status &s){
+    if(p->stream){
+        if(p->scratch)record(cudaMemsetAsync(p->scratch,0,p->tile*scratch_per_record,p->stream),s);
+        record(cudaStreamSynchronize(p->stream),s);
+    }
+    if(p->scratch)record(cudaFree(p->scratch),s);
+    if(p->dout)record(cudaFree(p->dout),s);
+    if(p->di)record(cudaFree(p->di),s);
+    if(p->stream)record(cudaStreamDestroy(p->stream),s);
+}
+}
+extern "C" rinhash_status rh_cuda_session_create(uint32_t index,size_t max_batch,size_t tile_limit,void **out){
+    session_state *p=new(std::nothrow) session_state{};
+    if(!p)return RINHASH_OUT_OF_MEMORY;
+    p->index=index;
+    int previous=0;
+    cudaError_t e=cudaGetDevice(&previous);
+    if(e!=cudaSuccess){delete p;return translate(e);}
+    e=cudaSetDevice((int)index);
+    if(e!=cudaSuccess){delete p;return translate(e);}
+    rinhash_status s=RINHASH_OK;
+    size_t free_bytes=0,total_bytes=0;
+    record(cudaMemGetInfo(&free_bytes,&total_bytes),s);
+    if(s==RINHASH_OK){
+        size_t cap=tile_limit?tile_limit:max_tile;
+        p->tile=(free_bytes/2)/bytes_per_record;
+        if(p->tile>cap)p->tile=cap;
+        if(p->tile>max_batch)p->tile=max_batch;
+        if(!p->tile)s=RINHASH_OUT_OF_MEMORY;
+    }
+    if(s==RINHASH_OK)record(cudaStreamCreateWithFlags(&p->stream,cudaStreamNonBlocking),s);
+    if(s==RINHASH_OK)record(cudaMalloc((void**)&p->di,p->tile*80),s);
+    if(s==RINHASH_OK)record(cudaMalloc((void**)&p->dout,p->tile*32),s);
+    if(s==RINHASH_OK)record(cudaMalloc((void**)&p->scratch,p->tile*scratch_per_record),s);
+    if(s!=RINHASH_OK){
+        release(p,s);record(cudaSetDevice(previous),s);delete p;return s;
+    }
+    e=cudaSetDevice(previous);
+    if(e!=cudaSuccess){
+        s=translate(e);
+        if(cudaSetDevice((int)index)==cudaSuccess)release(p,s);
+        record(cudaSetDevice(previous),s);delete p;return s;
+    }
+    *out=p;return RINHASH_OK;
+}
+extern "C" rinhash_status rh_cuda_session_compute(void *state,const uint8_t *input,size_t count,uint8_t *staged){
+    session_state *p=static_cast<session_state*>(state);
+    int previous=0;
+    cudaError_t e=cudaGetDevice(&previous);
+    if(e!=cudaSuccess)return translate(e);
+    e=cudaSetDevice((int)p->index);
+    if(e!=cudaSuccess)return translate(e);
+    rinhash_status s=RINHASH_OK;
+    for(size_t offset=0;offset<count&&s==RINHASH_OK;){
+        size_t n=count-offset<p->tile?count-offset:p->tile;
+        record(cudaMemcpyAsync(p->di,input+offset*80,n*80,cudaMemcpyHostToDevice,p->stream),s);
+        if(s==RINHASH_OK){
+            pipeline<<<(unsigned)((n+threads-1)/threads),threads,0,p->stream>>>(p->di,n,p->dout,p->scratch);
+            record(cudaGetLastError(),s);
+        }
+        if(s==RINHASH_OK)record(cudaMemcpyAsync(staged+offset*32,p->dout,n*32,cudaMemcpyDeviceToHost,p->stream),s);
+        record(cudaStreamSynchronize(p->stream),s);
+        offset+=n;
+    }
+    record(cudaMemsetAsync(p->scratch,0,p->tile*scratch_per_record,p->stream),s);
+    record(cudaStreamSynchronize(p->stream),s);
+    record(cudaSetDevice(previous),s);
+    return s;
+}
+extern "C" rinhash_status rh_cuda_session_destroy(void *state){
+    session_state *p=static_cast<session_state*>(state);
+    int previous=0;
+    cudaError_t e=cudaGetDevice(&previous);
+    rinhash_status s=translate(e);
+    bool restore=e==cudaSuccess;
+    e=cudaSetDevice((int)p->index);
+    record(e,s);
+    if(e==cudaSuccess)release(p,s);
+    if(restore)record(cudaSetDevice(previous),s);
+    delete p;return s;
+}

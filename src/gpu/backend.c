@@ -78,3 +78,56 @@ rinhash_status rinhash_compute_batch_gpu(rinhash_backend b,uint32_t index,
     if(!rh_gpu_backend_id(b))return RINHASH_INVALID_ARGUMENT;
     return rh_gpu_execute(rh_gpu_provider_for_backend(b),index,inputs,input_bytes,count,outputs,output_bytes);
 }
+
+struct rinhash_gpu_session {
+    void *state;
+    uint8_t *staged;
+    size_t max_batch;
+    int poisoned;
+};
+rinhash_status rinhash_gpu_session_create(rinhash_backend b,uint32_t index,size_t max_batch,size_t tile_limit,rinhash_gpu_session **out){
+    if(!out||!rh_gpu_backend_id(b)||!max_batch||max_batch>SIZE_MAX/80||tile_limit>65536)
+        return RINHASH_INVALID_ARGUMENT;
+    if(b!=RINHASH_BACKEND_CUDA)return RINHASH_UNSUPPORTED_BACKEND;
+#ifndef RINHASH_HAVE_CUDA
+    (void)index;return RINHASH_UNSUPPORTED_BACKEND;
+#else
+    uint32_t n=0;
+    rinhash_status s=rinhash_gpu_device_count(b,&n);
+    if(s!=RINHASH_OK)return s;
+    if(!n)return RINHASH_UNSUPPORTED_BACKEND;
+    if(index>=n)return RINHASH_INVALID_ARGUMENT;
+    rinhash_gpu_session *p=calloc(1,sizeof *p);
+    if(!p)return RINHASH_OUT_OF_MEMORY;
+    p->max_batch=max_batch;
+    p->staged=malloc(max_batch*32);
+    if(!p->staged){free(p);return RINHASH_OUT_OF_MEMORY;}
+    s=rh_cuda_session_create(index,max_batch,tile_limit,&p->state);
+    if(s!=RINHASH_OK){free(p->staged);free(p);return s;}
+    *out=p;return RINHASH_OK;
+#endif
+}
+rinhash_status rinhash_gpu_session_compute(rinhash_gpu_session *p,const uint8_t *inputs,size_t input_bytes,size_t count,uint8_t *outputs,size_t output_bytes){
+    if(!p||count>p->max_batch)return RINHASH_INVALID_ARGUMENT;
+    if(p->poisoned)return RINHASH_DEVICE_ERROR;
+    if(!count)return RINHASH_OK;
+    size_t in_len=count*80,out_len=count*32;
+    if(!inputs||!outputs||input_bytes<in_len||output_bytes<out_len)return RINHASH_INVALID_ARGUMENT;
+    uintptr_t a=(uintptr_t)inputs,b=(uintptr_t)outputs;
+    if((a<=b&&b-a<in_len)||(b<a&&a-b<out_len))return RINHASH_INVALID_ARGUMENT;
+#ifdef RINHASH_HAVE_CUDA
+    rinhash_status s=rh_cuda_session_compute(p->state,inputs,count,p->staged);
+    if(s!=RINHASH_OK){p->poisoned=1;return s;}
+    memcpy(outputs,p->staged,out_len);return RINHASH_OK;
+#else
+    return RINHASH_UNSUPPORTED_BACKEND;
+#endif
+}
+rinhash_status rinhash_gpu_session_destroy(rinhash_gpu_session *p){
+    if(!p)return RINHASH_OK;
+    rinhash_status s=RINHASH_UNSUPPORTED_BACKEND;
+#ifdef RINHASH_HAVE_CUDA
+    s=rh_cuda_session_destroy(p->state);
+#endif
+    free(p->staged);free(p);return s;
+}

@@ -44,6 +44,20 @@ rinhash_status rinhash_gpu_get_device_info(rinhash_backend backend,uint32_t inde
 rinhash_status rinhash_compute_batch_gpu(rinhash_backend backend,uint32_t device_index,
     const uint8_t *inputs,size_t input_bytes,size_t count,
     uint8_t *outputs,size_t output_bytes);
+/* Explicit reusable GPU session. Calls on one session must be serialized by
+ * the caller, including destroy; different sessions are independent.
+ * max_batch bounds host staging, tile_limit bounds device allocation (0=4096).
+ * Create leaves *out unchanged on failure. Destroy consumes the handle even
+ * when cleanup reports an error. NULL destroy is a no-op.
+ * A runtime compute failure poisons the session; destroy and recreate it.
+ * Scratch is cleared after each nonempty request (best effort on errors).
+ * No fallback, no changes to the existing one-shot API. */
+typedef struct rinhash_gpu_session rinhash_gpu_session;
+rinhash_status rinhash_gpu_session_create(rinhash_backend backend,uint32_t device_index,
+    size_t max_batch,size_t tile_limit,rinhash_gpu_session **out);
+rinhash_status rinhash_gpu_session_compute(rinhash_gpu_session *session,
+    const uint8_t *inputs,size_t input_bytes,size_t count,uint8_t *outputs,size_t output_bytes);
+rinhash_status rinhash_gpu_session_destroy(rinhash_gpu_session *session);
 /* CPU/OS capability flags, independent of compiled backend availability. */
 #define RINHASH_CPU_FEATURE_SSE2 UINT32_C(1)
 #define RINHASH_CPU_FEATURE_AVX2 UINT32_C(2)

@@ -318,3 +318,9 @@ The user supplied CMake/CTest console output for the CUDA-enabled standalone Rel
 - SHA3: 4096 inputs, launch tails and in-place operation matched CPU, 0.26 s.
 
 CUDA-only CTest total 1.64 s. These are user-supplied execution results, not independent reruns or throughput measurements. Native CPU comparisons in the standalone build are not independent external crypto oracles; the provider test compares committed legacy vectors. Other devices, driver combinations, larger full-provider tiles, sanitizers and performance remain unverified.
+
+### Reusable GPU session and baseline
+- [x] Record user-reported initial one-shot baseline: CUDA 207.403 kH/s at 65536 records (two-run median-rate mean); CPU AUTO 155.846 kH/s at 4096 records / 16 requested workers. See benchmarks/README.md.
+- [x] Explicit reusable CUDA session API, retained stream/device buffers/host staging, configurable tile cap, benchmark mode and lifecycle tests (source implementation; build and device execution pending).
+- [ ] Measure session speedup at equal tile cap, sweep tile caps, profile kernel/transfer/clear overhead.
+- [ ] Warp-cooperative Argon2d, coalesced layout, occupancy tuning and heterogeneous CPU scheduling.

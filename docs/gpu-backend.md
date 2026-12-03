@@ -22,3 +22,18 @@ RINHASH_ENABLE_CUDA=ON registers the CUDA provider, separately from stage-only t
 
 ## Validation update
 User-reported RTX 5060 Ti SM 120 tests passed all five CUDA tests on 2026-12-03, including 771 legacy vectors. See roadmap.md for scope. The provider remains opt-in and experimental; no throughput or broader hardware compatibility is established.
+
+## Reusable sessions (experimental)
+The optional rinhash_gpu_session_create/compute/destroy API retains a CUDA
+stream, device scratch and I/O allocations, plus common host staging bounded
+by max_batch. Tile limit 0 means 4096, explicit limits 1..65536; the actual
+tile is further bounded by half reported free memory and max_batch. Other
+providers reject sessions until implemented. Existing one-shot calls are
+unchanged. Callers serialize access and destruction per handle; no shared
+global cache or implicit session. Compute preserves output on failure, and
+runtime failure poisons the session. Destroy consumes the handle even if
+device cleanup fails; a failed runtime/device selection may prevent resource
+release or wiping. Scratch is cleared per request, and device restoration is
+attempted after every call. Input/output buffers remain allocated until
+destroy; this API is intended for public hash inputs, not secret storage.
+Implementation not yet built or executed. See benchmarks/README.md.
