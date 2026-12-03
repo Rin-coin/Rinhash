@@ -39,6 +39,8 @@
 - [x] Common batch ABI, scalar dispatch and capacity/overflow/error handling (executed Linux x86_64 2026-12-03)
 - [x] Optional OpenMP CPU batch dispatch and explicit worker limit (executed Linux x86_64 2026-12-03, both OpenMP-on and OpenMP-off builds)
 - [x] GPU common provider dispatch, device enumeration and atomic staging API (implementation and synthetic tests added; execution pending)
+- [x] CUDA fixed-length BLAKE3 device primitive and stage-only differential test target (compilation and device execution pending)
+- [ ] CUDA BLAKE2b/H-prime, Argon2d and SHA3 device stages
 - [ ] CUDA provider, real device execution and cross-backend consensus verification
 - [ ] GPU memory tiling, multi-device scheduling and asynchronous execution
 - [ ] CPU parallel performance and cross-platform runtime validation

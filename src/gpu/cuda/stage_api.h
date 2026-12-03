@@ -1,0 +1,14 @@
+#ifndef RINHASH_CUDA_STAGE_API_H
+#define RINHASH_CUDA_STAGE_API_H
+#include "rinhash.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
+/* Internal test entry: device 0, synchronous, bounded host batch.
+ * Never registered as a full GPU provider. Output unchanged on failure. */
+rinhash_status rh_cuda_blake3_test_batch(const uint8_t *input,size_t count,uint8_t *out);
+int rh_cuda_stage_test_available(void);
+#ifdef __cplusplus
+}
+#endif
+#endif

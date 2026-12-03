@@ -7,3 +7,6 @@ Providers register at compile time through the internal C ABI in src/gpu/backend
 Initial CUDA design: device kernels for fixed BLAKE3, fixed Argon2d (64 KiB per independent input, two passes, one lane), and fixed SHA3-256. Tile batches to available memory; preserve input order. Start with correctness-first kernels and compare all 771 legacy vectors on real devices before optimizing memory layout, warp cooperation or asynchronous transfers. Do not advertise availability until an actual implementation is compiled and usable.
 
 No GPU provider is registered by this commit. The synthetic test provider exercises common validation, staging and partial failure handling only; it cannot be selected through the public API. Test execution pending.
+
+## CUDA stage implementation
+The fixed 80-byte BLAKE3 device primitive and stage-only test launcher are implemented under src/gpu/cuda. RINHASH_ENABLE_CUDA_STAGES is opt-in and does not make the public CUDA provider available. One thread computes one input; launch tails are guarded. The test suite includes 4096 CPU/GPU comparisons and optional upstream-oracle comparisons. CUDA compilation and device execution are pending.
