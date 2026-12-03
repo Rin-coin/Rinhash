@@ -30,6 +30,15 @@ int main(void){
     }
     printf("Argon2d width %u: 771 inputs and tails matched CPU\n",widths[w]);
     }
+    for(size_t j=0;j<sizeof sizes/sizeof sizes[0];j++){
+        size_t n=sizes[j];memset(actual,0xa5,sizeof actual);
+        CHECK(rh_cuda_argon2d_test_batch_shuffle16(input,n,actual)==RINHASH_OK);
+        CHECK(memcmp(actual,expected,n*32)==0);
+        for(size_t i=n*32;i<sizeof actual;i++)CHECK(actual[i]==0xa5);
+    }
+    CHECK(rh_cuda_argon2d_test_batch_shuffle16(NULL,0,NULL)==RINHASH_OK);
+    CHECK(rh_cuda_argon2d_test_batch_shuffle16(NULL,1,actual)==RINHASH_INVALID_ARGUMENT);
+    puts("Argon2d shuffle16: 771 inputs and tails matched CPU");
     CHECK(rh_cuda_argon2d_test_batch_width(input,1,actual,3)==RINHASH_INVALID_ARGUMENT);
     CHECK(rh_cuda_argon2d_test_batch(NULL,0,NULL)==RINHASH_OK);
     CHECK(rh_cuda_argon2d_test_batch(NULL,1,actual)==RINHASH_INVALID_ARGUMENT);

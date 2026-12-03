@@ -192,3 +192,26 @@ the existing default unchanged. Run with three rounds for an initial
 sweep, then repeat winners with ten rounds in fresh processes.
 Dynamic shared bytes are printed separately from static shared bytes.
 No cooperative throughput measurements yet.
+
+## User-reported cooperative provider measurements (2026-12-03)
+RTX 5060 Ti, 65536 records, actual tile 6144/block 128.
+29 tests passed, 9 skipped, zero failures, 4.20 s. Provider 19 eligible
+geometries matched legacy vectors in normal/profile modes; width 4/block
+256 was excluded. Clock-skew warnings persisted.
+
+| Width | Session median H/s (10 rounds) | Profile kernel ms (5 rounds) | Best tune H/s (3 rounds) | Best tile/block |
+|---:|---:|---:|---:|---|
+|1|280012.916|231.521|391749.950|6144/256|
+|4|85285.008|774.719|92595.105|7168/128|
+|8|145662.392|457.576|148495.297|6144/128|
+|16|522147.057|125.765|553183.169|12288/128|
+|32|426128.065|151.700|448031.213|7168/32|
+
+114 completed candidates, six unsupported (width 4/block 256);
+29,884,416 verified digest comparisons across tuning including warmups.
+Width 16 profile: H2D 2.327 ms, D2H 2.968 ms, clear 1.169 ms.
+At block 128 the cooperative kernels report 100 registers and 2464 local
+bytes per thread versus scalar-thread 96 and 3440; this does not establish
+lower total local memory per hash. Best configuration needs independent
+longer confirmation. The new shuffle16 experiment is stage-only, so
+existing throughput commands still exercise the shared-memory variant.

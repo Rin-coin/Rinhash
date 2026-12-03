@@ -349,3 +349,9 @@ CUDA-only CTest total 1.64 s. These are user-supplied execution results, not ind
 - [x] Opt-in cooperative fused pipeline through variant session constructor, geometry-aware dynamic shared allocation and occupancy queries, normal/profile launch, verified CLI sweep and full legacy vector test extension (source only; compilation and execution pending).
 - [ ] Verify integrated variants, collect resource and throughput data, run Compute Sanitizer.
 - [ ] Optimize bank conflicts, register/shuffle permutation and leader-only H-prime bottleneck.
+
+### Register/shuffle permutation experiment
+- [x] User-reported integrated provider validation: 19 eligible geometries matched 771 legacy vectors in normal/profile modes; 4/256 rejected; 29 CTest passed, 9 skipped, zero failed (4.20 s). 114 of 120 tuning candidates verified. Best 553.183 kH/s at width 16, tile 12288, block 128 (three rounds).
+- [x] Independent shuffle16 stage experiment: eight logical words per thread, half-warp G exchanges and three-bit butterfly transpose; no shared permutation block. Leader-only H-prime unchanged. CPU differential/tail tests added; CUDA compilation and execution pending.
+- [ ] Validate shuffle16 on hardware and Compute Sanitizer; compare resources and speed against shared16 before adopting.
+- [ ] Integrate shuffle16 as explicit provider variant; optimize duplicated G work and H-prime; expand tile search beyond 12288 for cooperative variants.
