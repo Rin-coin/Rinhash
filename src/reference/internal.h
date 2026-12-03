@@ -20,6 +20,9 @@ void rh_argon_permute_scalar(uint64_t v[16]);
 #ifdef RINHASH_HAVE_SSE2
 void rh_argon_permute_sse2(uint64_t v[16]);
 #endif
+#ifdef RINHASH_HAVE_AVX2
+void rh_argon_permute_avx2(uint64_t v[16]);
+#endif
 int rh_argon2d_native_with_permute(const uint8_t input[32],uint8_t out[32],rh_argon_permute_fn permute);
 int rh_argon2d_native(const uint8_t input[32],uint8_t out[32]);
 int rh_argon2d(const uint8_t input[32], uint8_t out[32]);

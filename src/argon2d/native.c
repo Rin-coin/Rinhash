@@ -89,6 +89,10 @@ int rh_argon2d_native_with_permute(const uint8_t input[32],uint8_t out[32],rh_ar
 }
 
 int rh_argon2d_native(const uint8_t input[32],uint8_t out[32]) {
+#if defined(RINHASH_HAVE_AVX2) && defined(RINHASH_USE_ARGON2D_AVX2)
+    if(rinhash_cpu_features() & RINHASH_CPU_FEATURE_AVX2)
+        return rh_argon2d_native_with_permute(input,out,rh_argon_permute_avx2);
+#endif
 #if defined(RINHASH_HAVE_SSE2) && defined(RINHASH_USE_ARGON2D_SSE2)
     if(rinhash_cpu_features() & RINHASH_CPU_FEATURE_SSE2)
         return rh_argon2d_native_with_permute(input,out,rh_argon_permute_sse2);

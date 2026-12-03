@@ -16,7 +16,8 @@
 - [x] Integrate native Argon2d with per-worker scratch reuse and opt-in public dispatch (implementation complete; new execution pending)
 - [ ] Validate native-enabled builds, benchmark, then decide default; retain independent libargon2 oracle
 - [x] Experimental SSE2 BlaMka permutation, native-stage opt-in and differential tests (execution pending)
-- [ ] AVX2, AVX-512 and NEON Argon2d permutations; SHA3 native/SIMD stages; ARM32 and MSVC ARM64 NEON build support
+- [x] Experimental AVX2 four-way BlaMka permutation and differential tests (execution pending)
+- [ ] AVX-512 and NEON Argon2d permutations; SHA3 native/SIMD stages; ARM32 and MSVC ARM64 NEON build support
 - [ ] CUDA, HIP, OpenCL, Vulkan and Metal backends
 - [x] Common batch ABI, scalar dispatch and capacity/overflow/error handling (executed Linux x86_64 2026-12-03)
 - [x] Optional OpenMP CPU batch dispatch and explicit worker limit (executed Linux x86_64 2026-12-03, both OpenMP-on and OpenMP-off builds)
