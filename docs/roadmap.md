@@ -24,7 +24,8 @@
 - [x] Native fixed-length SHA3-256 and Keccak-f[1600] with opt-in dispatch and oracle tests (execution pending)
 - [x] Two-lane SSE2 SHA3-256 and opt-in SSE2 batch integration (tests written; execution pending)
 - [x] Four-lane AVX2 SHA3-256 and eight-record batch integration (tests written; execution pending)
-- [ ] AVX-512F and NEON SHA3 SIMD stages; ARM32 and MSVC ARM64 NEON build support
+- [x] Eight-lane AVX-512F SHA3-256 and sixteen-record batch integration (tests written; execution pending)
+- [ ] NEON SHA3 SIMD stage; ARM32 and MSVC ARM64 NEON build support
 - [ ] CUDA, HIP, OpenCL, Vulkan and Metal backends
 - [x] Common batch ABI, scalar dispatch and capacity/overflow/error handling (executed Linux x86_64 2026-12-03)
 - [x] Optional OpenMP CPU batch dispatch and explicit worker limit (executed Linux x86_64 2026-12-03, both OpenMP-on and OpenMP-off builds)

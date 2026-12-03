@@ -37,7 +37,8 @@ static void compress(__m512i cv[8],__m512i m[16],unsigned len,unsigned flags) {
 rinhash_status rh_avx512_group(const uint8_t *input,size_t count,uint8_t *out) {
     __m512i cv[8],m[16];
     uint32_t lanes[16];
-    uint8_t first[16][32],second[32];
+    uint8_t first[16][32];
+    uint8_t second[16*32];
     if(count==0 || count>16) return RINHASH_INVALID_ARGUMENT;
     for(unsigned i=0;i<8;i++) cv[i]=_mm512_set1_epi32((int)iv[i]);
     for(unsigned block=0;block<2;block++) {
@@ -54,7 +55,15 @@ rinhash_status rh_avx512_group(const uint8_t *input,size_t count,uint8_t *out) {
             for(unsigned b=0;b<4;b++) first[j][w*4+b]=(uint8_t)(lanes[j]>>(8*b));
     }
     for(size_t j=0;j<count;j++) {
-        if(!rh_argon2d_for_backend(RINHASH_BACKEND_CPU_AVX512,first[j],second)||!rh_sha3(second,out+j*32)) return RINHASH_CRYPTO_ERROR;
+        if(!rh_argon2d_for_backend(RINHASH_BACKEND_CPU_AVX512,first[j],second+j*32)) return RINHASH_CRYPTO_ERROR;
     }
+#if defined(RINHASH_USE_NATIVE_SHA3) && defined(RINHASH_USE_SHA3_AVX512)
+    for(size_t j=0;j<count;j+=8) {
+        size_t n=count-j<8?count-j:8;
+        if(!rh_sha3_avx512_group(second+j*32,n,out+j*32)) return RINHASH_CRYPTO_ERROR;
+    }
+#else
+    for(size_t j=0;j<count;j++) if(!rh_sha3(second+j*32,out+j*32)) return RINHASH_CRYPTO_ERROR;
+#endif
     return RINHASH_OK;
 }
